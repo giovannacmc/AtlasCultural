@@ -10,11 +10,11 @@ export type TmdbMovie = {
   title: string;
   original_title: string;
   original_language: string;
+  genre_ids?: number[];
   overview: string;
   poster_path: string | null;
   backdrop_path: string | null;
   release_date: string;
-  vote_average: number;
 };
 
 type TmdbProvider = {
@@ -32,6 +32,9 @@ export type TmdbVideo = {
 
 export type TmdbMovieDetails = TmdbMovie & {
   origin_country: string[];
+  release_dates: {
+    results: { iso_3166_1: string; release_dates: { certification: string }[] }[];
+  };
   runtime: number | null;
   tagline: string;
   imdb_id: string | null;
@@ -81,9 +84,19 @@ export async function searchMovies(text: string) {
   return page.results;
 }
 
+export async function getMovieBasics(movieId: number) {
+  const movie = await tmdbGet<{ origin_country: string[]; imdb_id: string | null }>(`/movie/${movieId}`, {});
+  return { originCountries: movie.origin_country, imdbId: movie.imdb_id };
+}
+
+export async function getMovieOverviewInEnglish(movieId: number) {
+  const movie = await tmdbGet<{ overview: string }>(`/movie/${movieId}`, { language: "en-US" });
+  return movie.overview;
+}
+
 export function getMovieDetails(movieId: number) {
   return tmdbGet<TmdbMovieDetails>(`/movie/${movieId}`, {
-    append_to_response: "credits,videos,watch/providers",
+    append_to_response: "credits,videos,watch/providers,release_dates",
     include_video_language: "pt,en,null",
   });
 }

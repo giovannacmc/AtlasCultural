@@ -27,3 +27,47 @@ export function formatRuntime(minutes: number | null) {
   const hours = Math.floor(minutes / 60);
   return hours > 0 ? `${hours}h ${minutes % 60}min` : `${minutes}min`;
 }
+
+export function formatShortDate(isoDate: string) {
+  return new Date(isoDate).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function calculateAge(birthDate: string | null, today = new Date()) {
+  if (!birthDate) {
+    return null;
+  }
+
+  const [year, month, day] = birthDate.slice(0, 10).split("-").map(Number);
+  const hadBirthdayThisYear =
+    today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
+
+  return today.getFullYear() - year - (hadBirthdayThisYear ? 0 : 1);
+}
+
+const languageNames = new Intl.DisplayNames(["pt-BR"], { type: "language" });
+const regionNames = new Intl.DisplayNames(["pt-BR"], { type: "region" });
+
+export function formatLanguage(code: string) {
+  try {
+    const name = languageNames.of(code) ?? code;
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  } catch {
+    return code;
+  }
+}
+
+export function formatCountryName(code: string) {
+  try {
+    return regionNames.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+export function formatAgeRating(rating: string | null) {
+  if (!rating) {
+    return null;
+  }
+
+  return rating === "L" ? "Livre" : `${rating} anos`;
+}

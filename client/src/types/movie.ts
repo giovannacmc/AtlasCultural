@@ -4,9 +4,15 @@ export type Movie = {
   originalTitle: string;
   overview: string;
   year: string;
-  rating: number;
+  ratings: MovieRatings | null;
   posterUrl: string | null;
   backdropUrl: string | null;
+};
+
+export type MovieRatings = {
+  imdb: { score: number; votes: number } | null;
+  rottenTomatoes: number | null;
+  metacritic: number | null;
 };
 
 export type CastMember = {
@@ -28,6 +34,10 @@ export type MovieDetails = Movie & {
   directors: string[];
   cast: CastMember[];
   trailerUrl: string | null;
+  trailerYoutubeId: string | null;
+  originalLanguage: string;
+  overviewLanguage: "pt" | "en" | null;
+  ageRating: string | null;
   streaming: StreamingService[];
   streamingUrl: string | null;
   links: {

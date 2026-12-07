@@ -1,44 +1,33 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { PlayCircle, Star } from "lucide-react";
 import { fetchMovie } from "../../api/movies";
+import type { Country } from "../../types/country";
 import type { Movie } from "../../types/movie";
-import { formatDate, formatRuntime } from "../../utils/format";
+import { formatAgeRating, formatCountryName, formatDate, formatLanguage, formatRuntime } from "../../utils/format";
+import { KnownButton } from "../auth/KnownButton";
 import { BackButton, DetailsSection, DetailsSkeleton, InfoChips, InfoRow, PlatformButton } from "./DetailsParts";
+import { MovieRatings } from "./MovieRatings";
+import { TrailerPlayer } from "./TrailerPlayer";
 
 type Props = {
   movie: Movie;
+  country: Country;
   onBack: () => void;
 };
 
-export function MovieDetailsView({ movie, onBack }: Props) {
+export function MovieDetailsView({ movie, country, onBack }: Props) {
   const image = movie.backdropUrl ?? movie.posterUrl;
   const { data: details, isLoading } = useQuery({
     queryKey: ["movie", movie.id],
     queryFn: () => fetchMovie(movie.id),
   });
+  const overview = details?.overview || movie.overview;
 
   return (
     <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}>
       <BackButton label="Voltar para os filmes" onClick={onBack} />
 
-      {image && (
-        <div className="relative overflow-hidden rounded-2xl">
-          <img src={image} alt="" className="aspect-video w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-space-950 via-transparent" />
-          {details?.trailerUrl && (
-            <a
-              href={details.trailerUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="absolute inset-0 flex items-center justify-center text-white/90 transition-colors hover:text-cyan-200"
-              aria-label="Ver trailer no YouTube"
-            >
-              <PlayCircle size={56} strokeWidth={1.3} className="drop-shadow-lg transition-transform hover:scale-110" />
-            </a>
-          )}
-        </div>
-      )}
+      <TrailerPlayer key={movie.id} youtubeId={details?.trailerYoutubeId ?? null} imageUrl={image} title={movie.title} />
 
       <h3 className="mt-4 font-display text-xl font-bold leading-tight">{movie.title}</h3>
 
@@ -46,21 +35,39 @@ export function MovieDetailsView({ movie, onBack }: Props) {
 
       {details?.tagline && <p className="mt-2 text-sm italic text-cyan-100/70">{details.tagline}</p>}
 
+      {details ? <MovieRatings ratings={details.ratings} /> : <div className="skeleton mt-3 h-20 animate-shimmer rounded-2xl" />}
+
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        <span className="inline-flex items-center gap-1 rounded-full bg-cyan-300/15 px-3 py-1 text-cyan-200">
-          <Star size={12} fill="currentColor" />
-          {movie.rating}
-        </span>
         {details ? (
-          <InfoChips className="" items={[formatDate(details.releaseDate), formatRuntime(details.runtimeInMinutes), ...details.genres]} />
+          <InfoChips
+            className=""
+            items={[formatAgeRating(details.ageRating), formatDate(details.releaseDate), formatRuntime(details.runtimeInMinutes), ...details.genres]}
+          />
         ) : (
           movie.year && <span className="rounded-full bg-white/10 px-3 py-1">{movie.year}</span>
         )}
       </div>
 
-      <p className="mt-4 text-sm leading-relaxed text-white/75">
-        {movie.overview || "Esse filme ainda não tem sinopse em português."}
-      </p>
+      <section className="mt-5 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
+        <h4 className="font-display text-xs font-semibold text-cyan-200/80">Sinopse</h4>
+        <p className="mt-2 text-sm leading-relaxed text-white/80">{overview || "Esse filme ainda não tem sinopse."}</p>
+        {details?.overviewLanguage === "en" && (
+          <p className="mt-2 text-[11px] text-white/40">Ainda não existe sinopse em português, então mostramos a original em inglês.</p>
+        )}
+      </section>
+
+      <div className="mt-5">
+        <KnownButton
+          discovery={{
+            kind: "movie",
+            itemId: String(movie.id),
+            countryCode: country.code,
+            title: movie.title,
+            subtitle: movie.year || null,
+            imageUrl: movie.posterUrl,
+          }}
+        />
+      </div>
 
       {isLoading && <DetailsSkeleton />}
 
@@ -104,7 +111,12 @@ export function MovieDetailsView({ movie, onBack }: Props) {
                   ))}
                 </InfoRow>
               )}
+              {details.countryCodes.length > 0 && (
+                <InfoRow label="País de origem">{details.countryCodes.map(formatCountryName).join(", ")}</InfoRow>
+              )}
+              <InfoRow label="Idioma original">{formatLanguage(details.originalLanguage)}</InfoRow>
               {details.releaseDate && <InfoRow label="Lançamento">{formatDate(details.releaseDate)}</InfoRow>}
+              {details.ageRating && <InfoRow label="Classificação">{formatAgeRating(details.ageRating)}</InfoRow>}
             </dl>
           </DetailsSection>
         </>

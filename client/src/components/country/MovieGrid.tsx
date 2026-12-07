@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
-import { Clapperboard, SatelliteDish, Star } from "lucide-react";
+import { Clapperboard, SatelliteDish } from "lucide-react";
 import { useState } from "react";
 import { fetchMoviesByCountry } from "../../api/movies";
 import type { Country } from "../../types/country";
@@ -46,10 +46,15 @@ function MovieCard({ movie, position, onClick }: { movie: Movie; position: numbe
       )}
       <span className="absolute inset-0 bg-gradient-to-t from-space-950/90 via-transparent to-transparent" />
       <span className="absolute bottom-1 left-2 font-display text-3xl font-black leading-none text-white/90">{position}</span>
-      <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-space-950/80 px-2 py-0.5 text-[11px] text-cyan-200">
-        <Star size={10} fill="currentColor" />
-        {movie.rating}
-      </span>
+      {movie.ratings?.imdb && (
+        <span
+          className="absolute right-2 top-2 inline-flex items-baseline gap-1 rounded-full bg-space-950/80 px-2 py-0.5 text-[11px] font-semibold text-amber-200"
+          title="Nota do público no IMDb"
+        >
+          <span className="text-[9px] font-bold text-white/60">IMDb</span>
+          {movie.ratings.imdb.score.toFixed(1)}
+        </span>
+      )}
     </motion.button>
   );
 }
@@ -62,7 +67,7 @@ export function MovieGrid({ country, initialMovie }: Props) {
   });
 
   if (openMovie) {
-    return <MovieDetailsView movie={openMovie} onBack={() => setOpenMovie(null)} />;
+    return <MovieDetailsView movie={openMovie} country={country} onBack={() => setOpenMovie(null)} />;
   }
 
   if (isLoading) {
@@ -82,7 +87,7 @@ export function MovieGrid({ country, initialMovie }: Props) {
       <motion.div key="grid" exit={{ opacity: 0 }}>
         <SectionTitle
           title={`Os ${movies.length} filmes mais famosos`}
-          subtitle="Produzidos no país e falados no idioma local, ordenados pelo número de avaliações"
+          subtitle="Produzidos no país e falados no idioma local, ordenados pelo número de avaliações no TMDB"
         />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {movies.map((movie, index) => (
