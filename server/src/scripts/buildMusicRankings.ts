@@ -4,7 +4,7 @@ import { listCountries } from "../modules/countries/countries.service.js";
 import { getSavedRanking } from "../modules/music/music.rankingStore.js";
 import { refreshMusicRanking } from "../modules/music/music.service.js";
 
-const PARALLEL_COUNTRIES = 2;
+const PARALLEL_COUNTRIES = 3;
 const POPULAR_FIRST = [
   "BR", "US", "JP", "KR", "GB", "FR", "MX", "AR", "ES", "IT", "DE", "PT", "IN", "NG", "CO",
   "CA", "AU", "CU", "JM", "ZA", "CL", "PE", "TR", "SE", "EG", "CN", "RU", "IE", "NL", "PH",
@@ -28,23 +28,23 @@ async function buildRankings(pending: Country[]) {
     try {
       const trackIds = await refreshMusicRanking(country.code);
       finished++;
-      console.log(`✅ ${finished}/${countries.length} ${country.name}: ${trackIds.length} músicas`);
+      console.log(`${finished}/${countries.length} ${country.name}: ${trackIds.length} músicas`);
     } catch (error) {
       failed.push(country);
-      console.warn(`⚠️ ${country.name}: ${error instanceof Error ? error.message : "erro desconhecido"}`);
+      console.warn(`Falhou em ${country.name}: ${error instanceof Error ? error.message : "erro desconhecido"}`);
     }
   });
 
   return failed;
 }
 
-console.log(`🎵 Calculando as músicas de ${countries.length} países…`);
+console.log(`Calculando as músicas de ${countries.length} países…`);
 
 const failedCountries = await buildRankings(countries);
 
 if (failedCountries.length > 0) {
-  console.log(`🔁 Tentando de novo ${failedCountries.length} países…`);
+  console.log(`Tentando de novo ${failedCountries.length} países…`);
   await buildRankings(failedCountries);
 }
 
-console.log("🏁 Rankings salvos em data/music-rankings.json");
+console.log("Rankings salvos em data/music-rankings.json");
