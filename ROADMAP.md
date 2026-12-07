@@ -1,4 +1,4 @@
-# 🌍 Atlas Cultural — Roadmap
+# Atlas Cultural — Roadmap
 
 Viaje pelo mundo através de filmes e músicas. Um globo 3D interativo, um passaporte
 cultural que se preenche conforme você explora e recomendações para "visitar" novos países.
@@ -34,7 +34,8 @@ cultural que se preenche conforme você explora e recomendações para "visitar"
 | Back | Node + Express + TypeScript, Zod (validação) |
 | Dados | world-countries (países), world-atlas (formato dos países no globo), flag-icons (bandeiras) |
 | APIs | TMDB (filmes), Wikidata + Wikipédia (artistas, clássicos e fichas), LRCLIB (letras para checar o idioma), Last.fm (opcional), Deezer (faixas + prévia de 30s) |
-| Próximas etapas | Prisma + PostgreSQL, Redis, Vitest + Supertest |
+| Banco e conta | Prisma + PostgreSQL, bcrypt, JWT, Nodemailer |
+| Próximas etapas | Redis, Vitest + Supertest |
 | Deploy (grátis) | Vercel (front), Render (back), Neon (Postgres) |
 
 ## Arquitetura do back
@@ -54,7 +55,7 @@ que consulta primeiro o cache e só depois a integração externa.
 
 ---
 
-## Etapa 1 — Fundação ✅
+## Etapa 1 — Fundação (concluída)
 - [x] Projeto `client/` + `server/` rodando
 - [x] `GET /api/health`
 - [x] Lista de países local (pacote world-countries), sem depender de API externa
@@ -62,7 +63,7 @@ que consulta primeiro o cache e só depois a integração externa.
 - [x] Front: rolagem que leva até o globo 3D
 - [x] Front: globo com os países, clique dá zoom e marca o local
 
-## Etapa 2 — Explorar ✅
+## Etapa 2 — Explorar (concluída)
 - [x] Integração TMDB: os 15 filmes mais famosos produzidos no país (`with_origin_country`, ordenados por votos)
 - [x] Integração Wikidata: artistas nascidos no país e bandas formadas lá
 - [x] Filtro de idioma: letra do LRCLIB + detecção com franc; filmes pelo idioma original do TMDB
@@ -77,14 +78,18 @@ que consulta primeiro o cache e só depois a integração externa.
 - [x] Rankings de músicas pré-calculados (`npm run rankings`) para as listas abrirem na hora
 - [ ] Trocar o cache em memória por Redis (opcional, quando fizer deploy)
 
-## Etapa 3 — Login e passaporte
-- [ ] Prisma + PostgreSQL (Neon)
-- [ ] Autenticação (JWT em cookie httpOnly, senha com bcrypt)
-- [ ] Botão "Já conheço" na ficha da música e do filme (salva o id do Deezer / TMDB + código do país)
-- [ ] Histórico do usuário: músicas e filmes marcados, em ordem de data
-- [ ] País vira "visitado" quando o usuário marca algo dele → carimbo no passaporte
-- [ ] Globo colore os países visitados (intensidade = quantidade)
-- [ ] Página do passaporte com carimbos animados
+## Etapa 3 — Login e passaporte (concluída)
+- [x] Prisma + PostgreSQL (local com `prisma dev`, Neon no deploy)
+- [x] Autenticação (JWT em cookie httpOnly, senha com bcrypt, sessões encerradas ao trocar a senha)
+- [x] Confirmação de e-mail e "esqueci minha senha" com código por e-mail
+- [x] Criador de boneco, que vira a foto do passaporte
+- [x] Botão "Já conheço" na ficha da música e do filme (salva o id do Deezer / TMDB + código do país)
+- [x] Histórico do usuário: músicas e filmes marcados, em ordem de data
+- [x] País vira "visitado" quando o usuário marca algo dele: carimbo no passaporte
+- [x] Globo pinta de dourado os países visitados
+- [x] Passaporte com foto, nome, idade, países visitados e carimbos animados
+- [x] Painel do admin com números de uso
+- [x] Política de Privacidade e exclusão de conta
 
 ## Etapa 4 — Inteligência
 - [ ] Estatísticas: países, continentes, % do mundo explorado, gêneros favoritos
@@ -94,7 +99,8 @@ que consulta primeiro o cache e só depois a integração externa.
 
 ## Etapa 5 — Polimento
 - [ ] Testes de services e rotas (Vitest + Supertest)
-- [ ] Rate limiting, logs estruturados (pino), tratamento global de erros
+- [x] Rate limiting, Helmet e checagem de origem
+- [ ] Logs estruturados (pino)
 - [ ] Responsivo + acessibilidade básica
 - [ ] Deploy + README com GIF, diagrama de arquitetura e decisões técnicas
 
