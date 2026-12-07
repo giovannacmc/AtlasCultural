@@ -3,8 +3,10 @@ import { motion } from "framer-motion";
 import { Pause, Play } from "lucide-react";
 import { fetchTrackDetails } from "../../api/music";
 import { usePlayer } from "../../contexts/PlayerContext";
+import type { Country } from "../../types/country";
 import type { Track } from "../../types/track";
 import { formatDate, formatDuration } from "../../utils/format";
+import { KnownButton } from "../auth/KnownButton";
 import { Equalizer } from "../player/Equalizer";
 import {
   AboutText,
@@ -18,10 +20,11 @@ import {
 
 type Props = {
   track: Track;
+  country: Country;
   onBack: () => void;
 };
 
-export function TrackDetailsView({ track, onBack }: Props) {
+export function TrackDetailsView({ track, country, onBack }: Props) {
   const { currentTrack, isPlaying, togglePlay } = usePlayer();
   const { data: details, isLoading } = useQuery({
     queryKey: ["track", track.id],
@@ -50,6 +53,19 @@ export function TrackDetailsView({ track, onBack }: Props) {
             {isThisTrackPlaying && <Equalizer isPlaying />}
           </button>
         </div>
+      </div>
+
+      <div className="mt-5">
+        <KnownButton
+          discovery={{
+            kind: "song",
+            itemId: String(track.id),
+            countryCode: country.code,
+            title: track.title,
+            subtitle: track.artist,
+            imageUrl: track.coverUrl,
+          }}
+        />
       </div>
 
       {isLoading && <DetailsSkeleton />}

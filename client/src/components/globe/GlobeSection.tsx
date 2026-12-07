@@ -14,6 +14,7 @@ const PANEL_WIDTH = 480;
 type Props = {
   countries: Country[];
   selection: Selection | null;
+  visitedCountryCodes: Set<string>;
   onCountryClick: (country: Country, point: { lat: number; lng: number }) => void;
   onSearchSelect: (country: Country, tab: PanelTab, movie?: Movie) => void;
 };
@@ -29,7 +30,7 @@ function GlobeLoading() {
   );
 }
 
-export function GlobeSection({ countries, selection, onCountryClick, onSearchSelect }: Props) {
+export function GlobeSection({ countries, selection, visitedCountryCodes, onCountryClick, onSearchSelect }: Props) {
   const isMobile = useIsMobile();
   const sectionRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
@@ -76,6 +77,7 @@ export function GlobeSection({ countries, selection, onCountryClick, onSearchSel
                 height={height}
                 countries={countries}
                 selection={selection}
+                visitedCountryCodes={visitedCountryCodes}
                 onCountryClick={onCountryClick}
               />
             </Suspense>

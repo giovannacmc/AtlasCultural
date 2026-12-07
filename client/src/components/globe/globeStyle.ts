@@ -16,3 +16,7 @@ export function regionColor(region: string | undefined, opacity: number) {
   const rgb = (region && REGION_COLORS[region]) || DEFAULT_REGION_COLOR;
   return `rgba(${rgb}, ${opacity})`;
 }
+
+export function visitedColor(opacity: number) {
+  return `rgba(252, 211, 77, ${opacity})`;
+}

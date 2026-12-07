@@ -7,13 +7,14 @@ import type { Selection } from "../../types/selection";
 import { buildCountryShapes, type CountryShape } from "./countryShapes";
 import { GlobeControls } from "./GlobeControls";
 import { createPinElement, createTooltip, pickRandomArcs } from "./globeElements";
-import { ARC_COLORS, SELECTED_COLOR, regionColor } from "./globeStyle";
+import { ARC_COLORS, SELECTED_COLOR, regionColor, visitedColor } from "./globeStyle";
 
 type Props = {
   width: number;
   height: number;
   countries: Country[];
   selection: Selection | null;
+  visitedCountryCodes: Set<string>;
   onCountryClick: (country: Country, point: { lat: number; lng: number }) => void;
 };
 
@@ -30,7 +31,7 @@ const globeMaterial = new MeshPhongMaterial({
   shininess: 12,
 });
 
-export default function AtlasGlobe({ width, height, countries, selection, onCountryClick }: Props) {
+export default function AtlasGlobe({ width, height, countries, selection, visitedCountryCodes, onCountryClick }: Props) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const isMobile = useIsMobile();
   const [hoveredShape, setHoveredShape] = useState<CountryShape | null>(null);
@@ -101,7 +102,13 @@ export default function AtlasGlobe({ width, height, countries, selection, onCoun
       return SELECTED_COLOR;
     }
 
-    const opacity = shape === hoveredShape ? 0.85 : 0.32;
+    const isHovered = shape === hoveredShape;
+
+    if (shape.country && visitedCountryCodes.has(shape.country.code)) {
+      return visitedColor(isHovered ? 0.95 : 0.7);
+    }
+
+    const opacity = isHovered ? 0.85 : 0.32;
     return regionColor(shape.country?.region, opacity);
   }
 

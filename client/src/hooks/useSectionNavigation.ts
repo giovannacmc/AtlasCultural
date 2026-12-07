@@ -80,7 +80,7 @@ export function useSectionNavigation() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (isTyping(event.target)) {
+      if (isTyping(event.target) || hasOwnScroll(event.target)) {
         return;
       }
 

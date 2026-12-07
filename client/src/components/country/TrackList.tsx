@@ -76,7 +76,7 @@ export function TrackList({ country }: { country: Country }) {
   });
 
   if (openTrack) {
-    return <TrackDetailsView track={openTrack} onBack={() => setOpenTrack(null)} />;
+    return <TrackDetailsView track={openTrack} country={country} onBack={() => setOpenTrack(null)} />;
   }
 
   if (isLoading) {
