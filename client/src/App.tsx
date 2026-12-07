@@ -1,23 +1,44 @@
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { lazy, useState } from "react";
 import { fetchCountries } from "./api/countries";
 import { fetchReadyCountryCodes } from "./api/music";
+import { AuthModal } from "./components/auth/AuthModal";
+import { UserMenu } from "./components/auth/UserMenu";
 import { Brand } from "./components/Brand";
 import { CountryPanel } from "./components/country/CountryPanel";
 import { GlobeSection } from "./components/globe/GlobeSection";
 import { Hero } from "./components/hero/Hero";
+import { LazyMount } from "./components/LazyMount";
 import { MiniPlayer } from "./components/player/MiniPlayer";
 import { Nebula } from "./components/space/Nebula";
 import { Starfield } from "./components/space/Starfield";
+import { useAuth } from "./contexts/AuthContext";
+import { useDiscoveries } from "./hooks/useDiscoveries";
 import { useSectionNavigation } from "./hooks/useSectionNavigation";
 import type { Country } from "./types/country";
 import type { Movie } from "./types/movie";
 import type { PanelTab, Selection } from "./types/selection";
 
+const AdminModal = lazy(() => import("./components/admin/AdminModal").then((module) => ({ default: module.AdminModal })));
+const AvatarCreator = lazy(() =>
+  import("./components/avatar/AvatarCreator").then((module) => ({ default: module.AvatarCreator })),
+);
+const PassportModal = lazy(() =>
+  import("./components/passport/PassportModal").then((module) => ({ default: module.PassportModal })),
+);
+const PrivacyModal = lazy(() =>
+  import("./components/legal/PrivacyModal").then((module) => ({ default: module.PrivacyModal })),
+);
+
 export default function App() {
   const goToSection = useSectionNavigation();
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [isPassportOpen, setIsPassportOpen] = useState(false);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const { visitedCountryCodes } = useDiscoveries();
+  const { isAvatarEditorOpen } = useAuth();
 
   const { data: countries = [] } = useQuery({
     queryKey: ["countries"],
@@ -54,12 +75,18 @@ export default function App() {
       <Nebula />
       <Starfield />
       <Brand onClick={() => goToSection(0)} />
+      <UserMenu
+        isHidden={Boolean(selection)}
+        onOpenPassport={() => setIsPassportOpen(true)}
+        onOpenAdmin={() => setIsAdminOpen(true)}
+      />
 
       <main>
         <Hero onStart={scrollToGlobe} onSurprise={handleSurprise} />
         <GlobeSection
           countries={countries}
           selection={selection}
+          visitedCountryCodes={visitedCountryCodes}
           onCountryClick={handleGlobeClick}
           onSearchSelect={handleSearchSelect}
         />
@@ -71,9 +98,26 @@ export default function App() {
 
       <MiniPlayer />
 
-      <footer className="pointer-events-none fixed bottom-2 right-4 z-0 hidden text-[10px] text-white/30 md:block">
-        Filmes: TMDB · Músicas: Deezer · Dados: Wikidata, Wikipédia e LRCLIB
+      <footer className="fixed bottom-2 right-4 z-0 hidden text-[10px] text-white/30 md:block">
+        Filmes: TMDB · Músicas: Deezer · Dados: Wikidata, Wikipédia e LRCLIB ·{" "}
+        <button onClick={() => setIsPrivacyOpen(true)} className="hover:text-white/70">
+          Privacidade
+        </button>
       </footer>
+
+      <AuthModal onOpenPrivacy={() => setIsPrivacyOpen(true)} />
+      <LazyMount when={isPassportOpen}>
+        <PassportModal isOpen={isPassportOpen} onClose={() => setIsPassportOpen(false)} />
+      </LazyMount>
+      <LazyMount when={isAdminOpen}>
+        <AdminModal isOpen={isAdminOpen} onClose={() => setIsAdminOpen(false)} />
+      </LazyMount>
+      <LazyMount when={isPrivacyOpen}>
+        <PrivacyModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />
+      </LazyMount>
+      <LazyMount when={isAvatarEditorOpen}>
+        <AvatarCreator />
+      </LazyMount>
     </>
   );
 }

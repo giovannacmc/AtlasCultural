@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { AuthProvider } from "./contexts/AuthContext";
 import { PlayerProvider } from "./contexts/PlayerContext";
 import "flag-icons/css/flag-icons.min.css";
 import "./index.css";
@@ -21,9 +22,11 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <PlayerProvider>
-        <App />
-      </PlayerProvider>
+      <AuthProvider>
+        <PlayerProvider>
+          <App />
+        </PlayerProvider>
+      </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,
 );
