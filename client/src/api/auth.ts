@@ -22,6 +22,10 @@ export function deleteAccount() {
   return deleteJson("/auth/me");
 }
 
+export function saveUsername(username: string) {
+  return putJson<User>("/auth/me/username", { username });
+}
+
 export function saveAvatar(avatar: Avatar) {
   return putJson<User>("/auth/me/avatar", avatar);
 }

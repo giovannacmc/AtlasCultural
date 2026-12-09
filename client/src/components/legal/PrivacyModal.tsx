@@ -32,7 +32,7 @@ export function PrivacyModal({ isOpen, onClose }: Props) {
       <Topic title="Dados que guardamos">
         <p>Só guardamos dados de quem cria uma conta:</p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>nome e e-mail, para identificar sua conta e enviar códigos de confirmação e de nova senha;</li>
+          <li>nome, nome de usuário e e-mail, para identificar sua conta e enviar códigos de confirmação e de nova senha;</li>
           <li>data de nascimento, para mostrar sua idade no passaporte (só é possível criar conta a partir dos 13 anos);</li>
           <li>o boneco que você monta, usado como foto do passaporte;</li>
           <li>senha, guardada apenas de forma criptografada (ninguém consegue ler a senha original);</li>
@@ -46,8 +46,9 @@ export function PrivacyModal({ isOpen, onClose }: Props) {
 
       <Topic title="O que fica público">
         <p>
-          Suas avaliações (nota, texto e data) aparecem para qualquer pessoa na página da música ou do filme, junto com
-          seu nome e o seu monstrinho. Seu e-mail, sua data de nascimento e sua lista de Quero ver e Quero ouvir não
+          Toda conta tem um perfil público, aberto para qualquer pessoa, com seu nome, seu nome de usuário, o seu
+          monstrinho, os carimbos do passaporte e as últimas avaliações. Suas avaliações (nota, texto e data) também
+          aparecem na página da música ou do filme. Seu e-mail, sua data de nascimento e sua lista de Quero ver e Quero ouvir não
           aparecem para ninguém. Avaliações denunciadas podem ser revistas e removidas pela administração do site.
         </p>
       </Topic>

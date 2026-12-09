@@ -3,6 +3,7 @@ import { Flag } from "lucide-react";
 import { useState } from "react";
 import { reportReview } from "../../api/reviews";
 import { useAuth } from "../../contexts/AuthContext";
+import { useProfile } from "../../contexts/ProfileContext";
 import type { ReportReason, Review } from "../../types/review";
 import { formatShortDate } from "../../utils/format";
 import { AvatarBubble } from "../avatar/AvatarBubble";
@@ -89,15 +90,28 @@ function ReportMenu({ reviewId }: { reviewId: string }) {
 }
 
 export function ReviewCard({ review, isMine = false }: Props) {
+  const { openProfile } = useProfile();
   const [isSpoilerVisible, setIsSpoilerVisible] = useState(false);
   const isHidden = review.hasSpoilers && !isSpoilerVisible && !isMine;
 
   return (
     <article className="rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10">
       <header className="flex items-center gap-2.5">
-        <AvatarBubble avatar={review.author.avatar} name={review.author.name} />
+        <button
+          onClick={() => openProfile(review.author.username)}
+          aria-label={`Ver o perfil de ${review.author.name}`}
+          className="rounded-full transition-transform hover:scale-105"
+        >
+          <AvatarBubble avatar={review.author.avatar} name={review.author.name} />
+        </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-white">{isMine ? "Você" : review.author.name}</p>
+          <button
+            onClick={() => openProfile(review.author.username)}
+            className="block max-w-full truncate text-left text-sm font-semibold text-white hover:text-cyan-200"
+          >
+            {isMine ? "Você" : review.author.name}
+            <span className="ml-1.5 text-xs font-normal text-white/40">@{review.author.username}</span>
+          </button>
           <div className="flex items-center gap-2">
             {review.rating !== null && <StarRating value={review.rating} size={12} />}
             <span className="text-[11px] text-white/40">{formatShortDate(review.updatedAt)}</span>

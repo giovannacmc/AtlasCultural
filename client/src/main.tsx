@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { AuthProvider } from "./contexts/AuthContext";
 import { PlayerProvider } from "./contexts/PlayerContext";
+import { ProfileProvider } from "./contexts/ProfileContext";
 import "flag-icons/css/flag-icons.min.css";
 import "./index.css";
 
@@ -24,7 +25,9 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <PlayerProvider>
-          <App />
+          <ProfileProvider>
+            <App />
+          </ProfileProvider>
         </PlayerProvider>
       </AuthProvider>
     </QueryClientProvider>

@@ -14,6 +14,7 @@ import { MiniPlayer } from "./components/player/MiniPlayer";
 import { Nebula } from "./components/space/Nebula";
 import { Starfield } from "./components/space/Starfield";
 import { useAuth } from "./contexts/AuthContext";
+import { useProfile } from "./contexts/ProfileContext";
 import { useDiscoveries } from "./hooks/useDiscoveries";
 import { useSectionNavigation } from "./hooks/useSectionNavigation";
 import type { Country } from "./types/country";
@@ -27,6 +28,9 @@ const AvatarCreator = lazy(() =>
 const PassportModal = lazy(() =>
   import("./components/passport/PassportModal").then((module) => ({ default: module.PassportModal })),
 );
+const ProfileModal = lazy(() =>
+  import("./components/profile/ProfileModal").then((module) => ({ default: module.ProfileModal })),
+);
 const PrivacyModal = lazy(() =>
   import("./components/legal/PrivacyModal").then((module) => ({ default: module.PrivacyModal })),
 );
@@ -39,6 +43,7 @@ export default function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const { visitedCountryCodes } = useDiscoveries();
   const { isAvatarEditorOpen } = useAuth();
+  const { username: profileUsername } = useProfile();
 
   const { data: countries = [] } = useQuery({
     queryKey: ["countries"],
@@ -111,6 +116,9 @@ export default function App() {
       </LazyMount>
       <LazyMount when={isAdminOpen}>
         <AdminModal isOpen={isAdminOpen} onClose={() => setIsAdminOpen(false)} />
+      </LazyMount>
+      <LazyMount when={Boolean(profileUsername)}>
+        <ProfileModal />
       </LazyMount>
       <LazyMount when={isPrivacyOpen}>
         <PrivacyModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />

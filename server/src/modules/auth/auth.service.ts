@@ -7,6 +7,7 @@ import type { LoginInput, RegisterInput, ResetPasswordInput } from "./auth.schem
 import type { Session } from "./auth.session.js";
 import type { Avatar } from "./avatar.schema.js";
 import { consumeEmailCode, sendEmailCode } from "./emailCodes.service.js";
+import { generateUsername } from "./usernames.js";
 
 const SALT_ROUNDS = 12;
 const DUMMY_HASH = bcrypt.hashSync("senha-que-ninguem-usa", SALT_ROUNDS);
@@ -20,6 +21,7 @@ export function toPublicUser(user: User) {
   return {
     id: user.id,
     name: user.name,
+    username: user.username,
     email: user.email,
     birthDate: user.birthDate,
     avatar: user.avatar,
@@ -42,7 +44,7 @@ export async function registerUser({ name, email, birthDate, password }: Registe
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   const user = await prisma.user.create({
-    data: { name, email, birthDate: new Date(birthDate), passwordHash },
+    data: { name, username: await generateUsername(name), email, birthDate: new Date(birthDate), passwordHash },
   });
 
   await sendEmailCode(user, EmailCodePurpose.VERIFY_EMAIL).catch((error) => console.error(error));

@@ -12,6 +12,7 @@ import { toValidAvatar } from "../avatar/avatarOptions";
 import { Modal } from "../Modal";
 import { CountryStamp } from "./CountryStamp";
 import { PassportLists } from "./PassportLists";
+import { UsernameField } from "./UsernameField";
 import { VerifyEmailBox } from "./VerifyEmailBox";
 
 const TOTAL_COUNTRIES = 250;
@@ -98,6 +99,7 @@ function IdentityCard({ user, visitedCount }: { user: User; visitedCount: number
         <div className="w-full min-w-0 flex-1">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-100/50">Nome</p>
           <p className="mt-0.5 truncate font-display text-xl font-bold sm:text-2xl">{user.name}</p>
+          <UsernameField user={user} />
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
             <IdField label="Idade" value={age === null ? "Não informada" : `${age} anos`} />
             <IdField label="Países visitados" value={visitedCount} />

@@ -13,7 +13,7 @@ const KIND_TO_DATABASE: Record<DiscoveryKindInput, DiscoveryKind> = {
 const RECENT_REVIEWS_LIMIT = 30;
 const HALF_STARS_PER_STAR = 2;
 
-type ReviewWithAuthor = Review & { user: { id: string; name: string; avatar: unknown } };
+type ReviewWithAuthor = Review & { user: { id: string; name: string; username: string; avatar: unknown } };
 
 function toStars(halfStars: number | null) {
   return halfStars === null ? null : halfStars / HALF_STARS_PER_STAR;
@@ -33,11 +33,11 @@ function toPublicReview(review: ReviewWithAuthor) {
     hasSpoilers: review.hasSpoilers,
     createdAt: review.createdAt,
     updatedAt: review.updatedAt,
-    author: { id: review.user.id, name: review.user.name, avatar: review.user.avatar },
+    author: { id: review.user.id, name: review.user.name, username: review.user.username, avatar: review.user.avatar },
   };
 }
 
-const AUTHOR = { user: { select: { id: true, name: true, avatar: true } } } as const;
+const AUTHOR = { user: { select: { id: true, name: true, username: true, avatar: true } } } as const;
 
 export async function getItemReviews(kind: DiscoveryKindInput, itemId: string, viewerId: string | undefined) {
   const where = { kind: KIND_TO_DATABASE[kind], itemId };
@@ -94,10 +94,11 @@ export async function deleteReview(userId: string, kind: DiscoveryKindInput, ite
   await prisma.review.deleteMany({ where: { userId, kind: KIND_TO_DATABASE[kind], itemId } });
 }
 
-export async function listUserReviews(userId: string) {
+export async function listUserReviews(userId: string, limit?: number) {
   const reviews = await prisma.review.findMany({
     where: { userId },
     orderBy: { updatedAt: "desc" },
+    take: limit,
     include: AUTHOR,
   });
 

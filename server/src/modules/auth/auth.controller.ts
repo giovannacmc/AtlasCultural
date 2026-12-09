@@ -21,6 +21,7 @@ import {
   updateAvatar,
   verifyEmail,
 } from "./auth.service.js";
+import { updateUsername, updateUsernameSchema } from "./usernames.js";
 import { endSession, readSession, SESSION_COOKIE, startSession } from "./auth.session.js";
 import { avatarSchema } from "./avatar.schema.js";
 
@@ -90,4 +91,10 @@ export async function deleteAccountController(request: Request, response: Respon
   await deleteUser(getUserId(request));
   endSession(response);
   response.status(204).end();
+}
+
+export async function updateUsernameController(request: Request, response: Response) {
+  const { username } = updateUsernameSchema.parse(request.body);
+  const user = await updateUsername(getUserId(request), username);
+  response.json(toPublicUser(user));
 }

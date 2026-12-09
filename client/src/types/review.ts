@@ -5,6 +5,7 @@ export type ReportReason = "spoiler" | "offensive" | "spam" | "other";
 export type ReviewAuthor = {
   id: string;
   name: string;
+  username: string;
   avatar: unknown;
 };
 

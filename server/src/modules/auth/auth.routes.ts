@@ -11,6 +11,7 @@ import {
   resetPasswordController,
   sendVerificationCodeController,
   updateAvatarController,
+  updateUsernameController,
   verifyEmailController,
 } from "./auth.controller.js";
 
@@ -23,6 +24,7 @@ authRoutes.post("/password/forgot", emailRateLimit, forgotPasswordController);
 authRoutes.post("/password/reset", authRateLimit, resetPasswordController);
 authRoutes.get("/me", getCurrentUserController);
 authRoutes.put("/me/avatar", requireAuth, updateAvatarController);
+authRoutes.put("/me/username", requireAuth, authRateLimit, updateUsernameController);
 authRoutes.post("/me/email/code", requireAuth, emailRateLimit, sendVerificationCodeController);
 authRoutes.post("/me/email/verify", requireAuth, authRateLimit, verifyEmailController);
 authRoutes.delete("/me", requireAuth, deleteAccountController);
