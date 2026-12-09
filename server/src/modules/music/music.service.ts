@@ -22,9 +22,15 @@ import { cleanSongTitle } from "../../lib/cleanSongTitle.js";
 import { cache } from "../../lib/cache.js";
 import { mapInBatches } from "../../lib/mapInBatches.js";
 import { withFallback } from "../../lib/withFallback.js";
-import { findCountryByCode, findCountryLanguages } from "../countries/countries.service.js";
+import { findCountryByCode, findCountryLanguages, listNeighbors } from "../countries/countries.service.js";
 import { rankCountrySongs } from "./music.ranking.js";
-import { getSavedLocalCount, getSavedRanking, listRankedCountries, saveRanking } from "./music.rankingStore.js";
+import {
+  getSavedAboutCount,
+  getSavedLocalCount,
+  getSavedRanking,
+  listRankedCountries,
+  saveRanking,
+} from "./music.rankingStore.js";
 import type { ExternalLink, Track, TrackDetails, TrackOrigin } from "./music.types.js";
 
 const ONE_HOUR = 60 * 60;
@@ -115,24 +121,59 @@ async function findPlaylistSongs(countryCode: string, knownTrackIds: number[], a
   return picked;
 }
 
+function findRegionSongs(countryCode: string, knownTrackIds: number[], amount: number) {
+  const neighbors = listNeighbors(countryCode);
+  const localLists = neighbors.map((neighbor) =>
+    (getSavedRanking(neighbor.code) ?? []).slice(0, getSavedLocalCount(neighbor.code)),
+  );
+  const fullLists = neighbors.map((neighbor) => getSavedRanking(neighbor.code) ?? []);
+  const fromLocal = pickInTurns(localLists, knownTrackIds, amount);
+
+  if (fromLocal.length >= amount) {
+    return fromLocal;
+  }
+
+  return [...fromLocal, ...pickInTurns(fullLists, [...knownTrackIds, ...fromLocal], amount - fromLocal.length)];
+}
+
+function pickInTurns(neighborLists: number[][], knownTrackIds: number[], amount: number) {
+  const picked: number[] = [];
+  const longest = Math.max(0, ...neighborLists.map((list) => list.length));
+
+  for (let position = 0; position < longest && picked.length < amount; position++) {
+    for (const list of neighborLists) {
+      const trackId = list[position];
+
+      if (trackId && picked.length < amount && !knownTrackIds.includes(trackId) && !picked.includes(trackId)) {
+        picked.push(trackId);
+      }
+    }
+  }
+
+  return picked;
+}
+
 export async function refreshMusicRanking(countryCode: string) {
   const artists = await findLocalArtists(countryCode);
   const localTrackIds = await rankCountrySongs(artists, findCountryLanguages(countryCode), TRACKS_PER_COUNTRY);
   const missing = TRACKS_PER_COUNTRY - localTrackIds.length;
   const playlistTrackIds = missing > 0 ? await findPlaylistSongs(countryCode, localTrackIds, missing) : [];
-  const trackIds = [...localTrackIds, ...playlistTrackIds];
+  const knownTrackIds = [...localTrackIds, ...playlistTrackIds];
+  const stillMissing = TRACKS_PER_COUNTRY - knownTrackIds.length;
+  const regionTrackIds = stillMissing > 0 ? findRegionSongs(countryCode, knownTrackIds, stillMissing) : [];
+  const trackIds = [...knownTrackIds, ...regionTrackIds];
 
   const previousTrackIds = getSavedRanking(countryCode) ?? [];
   const previousLocalCount = getSavedLocalCount(countryCode);
   const isBetter =
-    localTrackIds.length > previousLocalCount ||
-    (localTrackIds.length === previousLocalCount && trackIds.length >= previousTrackIds.length);
+    trackIds.length > previousTrackIds.length ||
+    (trackIds.length === previousTrackIds.length && localTrackIds.length >= previousLocalCount);
 
   if (!isBetter) {
     return previousTrackIds;
   }
 
-  saveRanking(countryCode, trackIds, localTrackIds.length);
+  saveRanking(countryCode, trackIds, localTrackIds.length, playlistTrackIds.length);
   return trackIds;
 }
 
@@ -146,16 +187,25 @@ function findMostFamousTrackIds(countryCode: string) {
   return cache.remember(`music:ranking:${countryCode}`, ONE_WEEK, () => refreshMusicRanking(countryCode));
 }
 
+function trackOrigin(index: number, localCount: number, aboutEnd: number): TrackOrigin {
+  if (index < localCount) {
+    return "local";
+  }
+
+  return index < aboutEnd ? "about" : "region";
+}
+
 export function getMusicByCountry(countryCode: string) {
   const country = findCountryByCode(countryCode);
 
   return cache.remember(`music:country:${country.code}`, TEN_MINUTES, async () => {
     const trackIds = await findMostFamousTrackIds(country.code);
     const localCount = getSavedLocalCount(country.code) || trackIds.length;
+    const aboutEnd = localCount + getSavedAboutCount(country.code);
     const tracks = await Promise.all(trackIds.map(getTrack));
 
     return tracks
-      .map((track, index) => (track ? toTrack(track, index < localCount ? "local" : "about") : null))
+      .map((track, index) => (track ? toTrack(track, trackOrigin(index, localCount, aboutEnd)) : null))
       .filter((track): track is Track => track !== null);
   });
 }

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 type SavedRanking = {
   trackIds: number[];
   localCount?: number;
+  aboutCount?: number;
   updatedAt: string;
 };
 
@@ -27,9 +28,13 @@ export function getSavedLocalCount(countryCode: string) {
   return ranking ? (ranking.localCount ?? ranking.trackIds.length) : 0;
 }
 
-export function saveRanking(countryCode: string, trackIds: number[], localCount: number) {
+export function getSavedAboutCount(countryCode: string) {
+  return readRankings()[countryCode]?.aboutCount ?? Number.POSITIVE_INFINITY;
+}
+
+export function saveRanking(countryCode: string, trackIds: number[], localCount: number, aboutCount: number) {
   const rankings = readRankings();
-  rankings[countryCode] = { trackIds, localCount, updatedAt: new Date().toISOString().slice(0, 10) };
+  rankings[countryCode] = { trackIds, localCount, aboutCount, updatedAt: new Date().toISOString().slice(0, 10) };
 
   const sortedRankings = Object.fromEntries(Object.entries(rankings).sort(([first], [second]) => first.localeCompare(second)));
 

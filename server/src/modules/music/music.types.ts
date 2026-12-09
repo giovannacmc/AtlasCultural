@@ -1,4 +1,4 @@
-export type TrackOrigin = "local" | "about";
+export type TrackOrigin = "local" | "about" | "region";
 
 export type Track = {
   id: number;

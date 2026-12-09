@@ -32,6 +32,11 @@ type TrackRowProps = {
   onOpen: () => void;
 };
 
+const TRACK_LABELS: Record<string, string> = {
+  about: "Ouvida no país",
+  region: "Da região",
+};
+
 function TrackRow({ track, position, onOpen }: TrackRowProps) {
   const { currentTrack, isPlaying, togglePlay } = usePlayer();
   const isCurrent = currentTrack?.id === track.id;
@@ -62,9 +67,9 @@ function TrackRow({ track, position, onOpen }: TrackRowProps) {
           <span className={`block truncate text-sm font-medium ${isCurrent ? "text-cyan-200" : ""}`}>{track.title}</span>
           <span className="flex items-center gap-1.5 text-xs text-white/50">
             <span className="truncate">{track.artist}</span>
-            {track.origin === "about" && (
+            {track.origin && TRACK_LABELS[track.origin] && (
               <span className="shrink-0 rounded-full bg-violet-500/25 px-1.5 py-px text-[10px] font-semibold text-violet-100">
-                Ouvida no país
+                {TRACK_LABELS[track.origin]}
               </span>
             )}
           </span>
@@ -103,8 +108,8 @@ export function TrackList({ country }: { country: Country }) {
       <SectionTitle
         title={`As ${tracks.length} músicas mais famosas`}
         subtitle={
-          tracks.some((track) => track.origin === "about")
-            ? `Primeiro, artistas de ${country.name}. Como achamos poucos, completamos com músicas de playlists do país no Deezer`
+          tracks.some((track) => track.origin && track.origin !== "local")
+            ? `Primeiro, artistas de ${country.name}. Como achamos poucos, completamos com músicas ouvidas no país e, se ainda faltar, da região`
             : "De artistas do país, cantadas no idioma local. Toque em uma para ver os detalhes"
         }
       />

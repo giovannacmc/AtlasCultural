@@ -1,6 +1,6 @@
 export type Track = {
   id: number;
-  origin?: "local" | "about";
+  origin?: "local" | "about" | "region";
   title: string;
   artist: string;
   artistId: number;

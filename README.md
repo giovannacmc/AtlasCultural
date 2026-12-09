@@ -90,6 +90,7 @@ Montar uma lista justa para cada país é a parte mais delicada do projeto. As r
 2. De cada artista, entra a música mais conhecida que seja cantada no idioma local, identificado pela letra.
 3. Para territórios e países com pouca informação, entram também artistas **nascidos** ali e artistas encontrados pelo nome no Deezer.
 4. Se ainda faltarem, a lista é completada com músicas de playlists do país no Deezer, marcadas como "Ouvida no país".
+5. Para territórios quase sem música registrada, entram as músicas mais famosas dos vizinhos da mesma região, marcadas como "Da região".
 
 Como esse cálculo consulta vários serviços e leva alguns minutos, os rankings de música ficam salvos em `server/data/music-rankings.json` e são atualizados pelo script `npm run rankings`.
 

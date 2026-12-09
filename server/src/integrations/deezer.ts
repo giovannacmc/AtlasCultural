@@ -116,17 +116,28 @@ export async function findArtistByName(name: string) {
 
 type DeezerPlaylist = {
   id: number;
+  title: string;
   nb_tracks: number;
 };
 
+const PLAYLIST_SEARCH_SIZE = 25;
+const MIN_PLAYLIST_TRACKS = 8;
+
 export async function findPlaylistTracks(text: string, playlistsToCheck: number) {
-  const query = new URLSearchParams({ q: text, limit: String(playlistsToCheck) });
-  const playlists = await deezerGetList<DeezerPlaylist>(`/search/playlist?${query}`);
+  const query = new URLSearchParams({ q: text, limit: String(PLAYLIST_SEARCH_SIZE) });
+  const name = normalizeText(text);
+  const found = await deezerGetList<DeezerPlaylist>(`/search/playlist?${query}`);
+  const playlists = found
+    .filter((playlist) => playlist.nb_tracks >= MIN_PLAYLIST_TRACKS && normalizeText(playlist.title).includes(name))
+    .slice(0, playlistsToCheck);
   const lists = await Promise.all(
     playlists.map((playlist) => deezerGetList<DeezerTrack>(`/playlist/${playlist.id}/tracks?limit=50`).catch(() => [])),
   );
+  const fromPlaylists = lists.flat();
+  const searched = await searchTracks(text, 50).catch(() => []);
+  const withCountryName = searched.filter((track) => normalizeText(`${track.title} ${track.artist.name}`).includes(name));
 
-  return lists.flat().filter((track) => Boolean(track.preview) && !isLiveOrRemix(track.title));
+  return [...fromPlaylists, ...withCountryName].filter((track) => Boolean(track.preview) && !isLiveOrRemix(track.title));
 }
 
 export function searchTracks(text: string, limit: number) {
