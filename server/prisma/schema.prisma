@@ -20,6 +20,9 @@ model User {
   createdAt       DateTime    @default(now())
   discoveries     Discovery[]
   emailCodes      EmailCode[]
+  reviews         Review[]
+  savedItems      SavedItem[]
+  reviewReports   ReviewReport[]
 }
 
 enum EmailCodePurpose {
@@ -59,4 +62,56 @@ model Discovery {
 
   @@unique([userId, kind, itemId])
   @@index([userId, createdAt])
+}
+
+model Review {
+  id          String         @id @default(uuid())
+  userId      String
+  kind        DiscoveryKind
+  itemId      String
+  countryCode String
+  title       String
+  subtitle    String?
+  imageUrl    String?
+  rating      Int?
+  text        String?
+  hasSpoilers Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports     ReviewReport[]
+
+  @@unique([userId, kind, itemId])
+  @@index([kind, itemId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model SavedItem {
+  id          String        @id @default(uuid())
+  userId      String
+  kind        DiscoveryKind
+  itemId      String
+  countryCode String
+  title       String
+  subtitle    String?
+  imageUrl    String?
+  createdAt   DateTime      @default(now())
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, itemId])
+  @@index([userId, createdAt])
+}
+
+model ReviewReport {
+  id         String    @id @default(uuid())
+  reviewId   String
+  reporterId String
+  reason     String?
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  review     Review    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter   User      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, reporterId])
+  @@index([resolvedAt, createdAt])
 }

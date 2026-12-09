@@ -6,7 +6,10 @@ import { usePlayer } from "../../contexts/PlayerContext";
 import type { Country } from "../../types/country";
 import type { Track } from "../../types/track";
 import { formatDate, formatDuration } from "../../utils/format";
+import type { NewDiscovery } from "../../types/discovery";
 import { KnownButton } from "../auth/KnownButton";
+import { ReviewSection } from "../reviews/ReviewSection";
+import { SaveButton } from "../reviews/SaveButton";
 import { Equalizer } from "../player/Equalizer";
 import {
   AboutText,
@@ -25,6 +28,14 @@ type Props = {
 };
 
 export function TrackDetailsView({ track, country, onBack }: Props) {
+  const item: NewDiscovery = {
+    kind: "song",
+    itemId: String(track.id),
+    countryCode: country.code,
+    title: track.title,
+    subtitle: track.artist,
+    imageUrl: track.coverUrl,
+  };
   const { currentTrack, isPlaying, togglePlay } = usePlayer();
   const { data: details, isLoading } = useQuery({
     queryKey: ["track", track.id],
@@ -55,17 +66,9 @@ export function TrackDetailsView({ track, country, onBack }: Props) {
         </div>
       </div>
 
-      <div className="mt-5">
-        <KnownButton
-          discovery={{
-            kind: "song",
-            itemId: String(track.id),
-            countryCode: country.code,
-            title: track.title,
-            subtitle: track.artist,
-            imageUrl: track.coverUrl,
-          }}
-        />
+      <div className="mt-5 flex flex-wrap gap-2">
+        <KnownButton discovery={item} />
+        <SaveButton item={item} />
       </div>
 
       {isLoading && <DetailsSkeleton />}
@@ -106,6 +109,8 @@ export function TrackDetailsView({ track, country, onBack }: Props) {
           )}
         </>
       )}
+
+      <ReviewSection item={item} />
     </motion.div>
   );
 }

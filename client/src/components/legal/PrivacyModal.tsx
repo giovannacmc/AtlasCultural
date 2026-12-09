@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal } from "../Modal";
 
-const LAST_UPDATE = "7 de dezembro de 2026";
+const LAST_UPDATE = "9 de dezembro de 2026";
 const REPOSITORY_URL = "https://github.com/giovannacmc/AtlasCultural";
 
 type Props = {
@@ -37,9 +37,19 @@ export function PrivacyModal({ isOpen, onClose }: Props) {
           <li>o boneco que você monta, usado como foto do passaporte;</li>
           <li>senha, guardada apenas de forma criptografada (ninguém consegue ler a senha original);</li>
           <li>as músicas e os filmes que você marca como conhecidos, com o país e a data, para montar seu passaporte;</li>
+          <li>as notas e os textos das suas avaliações e a sua lista de Quero ver e Quero ouvir;</li>
+          <li>as denúncias que você envia sobre avaliações de outras pessoas;</li>
           <li>a data do seu último acesso, para estatísticas gerais de uso.</li>
         </ul>
         <p>Quem só navega pelo globo, sem conta, não tem nenhum dado pessoal guardado.</p>
+      </Topic>
+
+      <Topic title="O que fica público">
+        <p>
+          Suas avaliações (nota, texto e data) aparecem para qualquer pessoa na página da música ou do filme, junto com
+          seu nome e o seu monstrinho. Seu e-mail, sua data de nascimento e sua lista de Quero ver e Quero ouvir não
+          aparecem para ninguém. Avaliações denunciadas podem ser revistas e removidas pela administração do site.
+        </p>
       </Topic>
 
       <Topic title="Cookies">
@@ -69,8 +79,8 @@ export function PrivacyModal({ isOpen, onClose }: Props) {
 
       <Topic title="Seus direitos">
         <p>
-          Você pode ver tudo o que marcou no seu passaporte, desmarcar um item na página da própria música ou do filme e excluir a conta a qualquer momento
-          em Meu passaporte, Excluir minha conta. A exclusão apaga a conta e todo o histórico na hora.
+          Você pode ver tudo o que marcou no seu passaporte, desmarcar um item na página da própria música ou do filme, editar ou apagar suas avaliações e excluir a conta a
+          qualquer momento em Meu passaporte, Excluir minha conta. A exclusão apaga a conta, o histórico e as avaliações na hora.
         </p>
       </Topic>
 

@@ -30,3 +30,14 @@ export function getUserId(request: Request) {
 
   return request.userId;
 }
+
+export async function optionalAuth(request: Request, _response: Response, next: NextFunction) {
+  const user = await findSessionUser(readSession(request.cookies?.[SESSION_COOKIE]));
+
+  if (user) {
+    request.userId = user.id;
+    request.isAdmin = isAdmin(user);
+  }
+
+  next();
+}

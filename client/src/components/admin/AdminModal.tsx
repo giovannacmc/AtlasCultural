@@ -7,6 +7,7 @@ import type { AdminOverview, RankedItem } from "../../types/admin";
 import { formatShortDate } from "../../utils/format";
 import { Flag } from "../Flag";
 import { Modal } from "../Modal";
+import { ReportsPanel } from "./ReportsPanel";
 
 type Props = {
   isOpen: boolean;
@@ -191,6 +192,7 @@ export function AdminModal({ isOpen, onClose }: Props) {
         {isLoading && <LoaderCircle className="mx-auto animate-spin text-white/50" />}
         {error && <p className="text-sm text-rose-200">{error.message}</p>}
         {overview && <AdminContent overview={overview} />}
+        {overview && <ReportsPanel isEnabled={canSee} />}
       </div>
     </Modal>
   );

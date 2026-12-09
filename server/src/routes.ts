@@ -4,6 +4,8 @@ import { authRoutes } from "./modules/auth/auth.routes.js";
 import { countriesRoutes } from "./modules/countries/countries.routes.js";
 import { discoveriesRoutes } from "./modules/discoveries/discoveries.routes.js";
 import { moviesRoutes } from "./modules/movies/movies.routes.js";
+import { reviewsRoutes } from "./modules/reviews/reviews.routes.js";
+import { savedRoutes } from "./modules/saved/saved.routes.js";
 import { musicRoutes } from "./modules/music/music.routes.js";
 import { searchRoutes } from "./modules/search/search.routes.js";
 
@@ -19,4 +21,6 @@ routes.use("/countries", countriesRoutes);
 routes.use("/discoveries", discoveriesRoutes);
 routes.use("/movies", moviesRoutes);
 routes.use("/music", musicRoutes);
+routes.use("/reviews", reviewsRoutes);
+routes.use("/saved", savedRoutes);
 routes.use("/search", searchRoutes);

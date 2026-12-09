@@ -5,15 +5,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import { fetchCountries } from "../../api/countries";
 import { fetchPassport } from "../../api/discoveries";
 import { useAuth } from "../../contexts/AuthContext";
-import { useDiscoveries } from "../../hooks/useDiscoveries";
-import type { Discovery } from "../../types/discovery";
 import type { User } from "../../types/user";
 import { calculateAge, formatShortDate } from "../../utils/format";
 import { AvatarFigure } from "../avatar/AvatarFigure";
 import { toValidAvatar } from "../avatar/avatarOptions";
-import { Flag } from "../Flag";
 import { Modal } from "../Modal";
 import { CountryStamp } from "./CountryStamp";
+import { PassportLists } from "./PassportLists";
 import { VerifyEmailBox } from "./VerifyEmailBox";
 
 const TOTAL_COUNTRIES = 250;
@@ -128,28 +126,6 @@ function StatTile({ icon, value, label }: { icon: ReactNode; value: ReactNode; l
   );
 }
 
-function HistoryItem({ discovery }: { discovery: Discovery }) {
-  const Icon = discovery.kind === "song" ? Music2 : Film;
-
-  return (
-    <li className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-white/5">
-      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white/5">
-        {discovery.imageUrl && <img src={discovery.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 truncate text-sm font-medium">
-          <Icon size={13} className="shrink-0 text-white/40" />
-          <span className="truncate">{discovery.title}</span>
-        </p>
-        <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-white/50">
-          <Flag code={discovery.countryCode} className="shrink-0 text-[11px]" />
-          <span className="truncate">{discovery.subtitle ?? formatShortDate(discovery.createdAt)}</span>
-        </p>
-      </div>
-    </li>
-  );
-}
-
 function DeleteAccount() {
   const { deleteAccount } = useAuth();
   const [isConfirming, setIsConfirming] = useState(false);
@@ -179,7 +155,6 @@ function DeleteAccount() {
 
 export function PassportModal({ isOpen, onClose }: Props) {
   const { user } = useAuth();
-  const { discoveries } = useDiscoveries();
   const { data: passport } = useQuery({
     queryKey: ["passport"],
     queryFn: fetchPassport,
@@ -230,16 +205,7 @@ export function PassportModal({ isOpen, onClose }: Props) {
         )}
       </section>
 
-      {discoveries.length > 0 && (
-        <section className="mt-8">
-          <h3 className="mb-2 font-display text-sm font-semibold text-white/80">Histórico</h3>
-          <ul className="space-y-1">
-            {discoveries.map((discovery) => (
-              <HistoryItem key={`${discovery.kind}-${discovery.itemId}`} discovery={discovery} />
-            ))}
-          </ul>
-        </section>
-      )}
+      <PassportLists isOpen={isOpen} />
 
       <footer className="mt-10 border-t border-white/10 pt-5">
         <DeleteAccount />

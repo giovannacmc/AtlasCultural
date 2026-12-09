@@ -71,3 +71,7 @@ export function formatAgeRating(rating: string | null) {
 
   return rating === "L" ? "Livre" : `${rating} anos`;
 }
+
+export function formatStars(value: number) {
+  return value.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
