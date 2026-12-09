@@ -72,6 +72,17 @@ export async function findSessionUser(session: Session | null) {
   return user && user.sessionVersion === session.version ? user : null;
 }
 
+export async function endAllSessions(session: Session | null) {
+  if (!session) {
+    return;
+  }
+
+  await prisma.user.updateMany({
+    where: { id: session.userId, sessionVersion: session.version },
+    data: { sessionVersion: { increment: 1 } },
+  });
+}
+
 export async function markAsSeen(user: User) {
   const lastSeen = user.lastSeenAt?.getTime() ?? 0;
 

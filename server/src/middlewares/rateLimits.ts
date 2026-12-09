@@ -18,6 +18,14 @@ export const authRateLimit = rateLimit({
   message: { message: "Muitas tentativas de login. Espere alguns minutos e tente de novo." },
 });
 
+export const socialRateLimit = rateLimit({
+  windowMs: FIFTEEN_MINUTES_IN_MS,
+  limit: 120,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Muitas ações seguidas. Espere alguns minutos e tente de novo." },
+});
+
 export const emailRateLimit = rateLimit({
   windowMs: FIFTEEN_MINUTES_IN_MS,
   limit: 5,

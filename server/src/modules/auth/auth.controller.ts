@@ -9,6 +9,7 @@ import {
 } from "./auth.schemas.js";
 import {
   deleteUser,
+  endAllSessions,
   findSessionUser,
   loginUser,
   markAsSeen,
@@ -39,7 +40,8 @@ export async function loginController(request: Request, response: Response) {
   response.json(toPublicUser(user));
 }
 
-export function logoutController(_request: Request, response: Response) {
+export async function logoutController(request: Request, response: Response) {
+  await endAllSessions(readSession(request.cookies?.[SESSION_COOKIE]));
   endSession(response);
   response.status(204).end();
 }
