@@ -7,6 +7,7 @@ import { PlayerProvider } from "./contexts/PlayerContext";
 import { ProfileProvider } from "./contexts/ProfileContext";
 import "flag-icons/css/flag-icons.min.css";
 import "./index.css";
+import "./lib/devicePower";
 
 const FIVE_MINUTES = 1000 * 60 * 5;
 

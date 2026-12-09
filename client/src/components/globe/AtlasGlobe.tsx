@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import { Color, MeshPhongMaterial } from "three";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { hasTouchScreen, isLowPower } from "../../lib/devicePower";
 import type { Country } from "../../types/country";
 import type { Selection } from "../../types/selection";
 import { buildCountryShapes, type CountryShape } from "./countryShapes";
+import { CountryNameChip } from "./CountryNameChip";
 import { GlobeControls } from "./GlobeControls";
 import { createPinElement, createTooltip, pickRandomArcs } from "./globeElements";
 import { ARC_COLORS, SELECTED_COLOR, regionColor, visitedColor } from "./globeStyle";
 
 type Props = {
+  isActive: boolean;
   width: number;
   height: number;
   countries: Country[];
@@ -23,6 +26,10 @@ const FLIGHT_DURATION = 1600;
 const ZOOM_DURATION = 500;
 const MIN_ALTITUDE = 0.9;
 const MAX_ALTITUDE = 4;
+const TOUCH_NAME_DURATION = 1800;
+const MAX_PIXEL_RATIO = isLowPower ? 1.25 : 2;
+
+const RENDERER_CONFIG = { antialias: !isLowPower, alpha: true, powerPreference: "high-performance" as const };
 
 const globeMaterial = new MeshPhongMaterial({
   color: new Color("#0b1033"),
@@ -31,15 +38,44 @@ const globeMaterial = new MeshPhongMaterial({
   shininess: 12,
 });
 
-export default function AtlasGlobe({ width, height, countries, selection, visitedCountryCodes, onCountryClick }: Props) {
+export default function AtlasGlobe({
+  isActive,
+  width,
+  height,
+  countries,
+  selection,
+  visitedCountryCodes,
+  onCountryClick,
+}: Props) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
+  const selectionRef = useRef(selection);
+  const hideNameTimer = useRef<number | undefined>(undefined);
   const isMobile = useIsMobile();
   const [hoveredShape, setHoveredShape] = useState<CountryShape | null>(null);
+  const [touchedCountry, setTouchedCountry] = useState<Country | null>(null);
+
+  useEffect(() => {
+    selectionRef.current = selection;
+  }, [selection]);
+
+  useEffect(() => {
+    const globe = globeRef.current;
+
+    if (!globe) {
+      return;
+    }
+
+    if (isActive) {
+      globe.resumeAnimation();
+    } else {
+      globe.pauseAnimation();
+    }
+  }, [isActive]);
+
+  useEffect(() => () => window.clearTimeout(hideNameTimer.current), []);
 
   const shapes = useMemo(() => buildCountryShapes(countries), [countries]);
-  const arcs = useMemo(() => pickRandomArcs(countries, isMobile ? 6 : 14), [countries, isMobile]);
-  const rings = selection ? [selection] : [];
-  const pins = selection ? [selection] : [];
+  const arcs = useMemo(() => pickRandomArcs(countries, isMobile ? 6 : isLowPower ? 9 : 14), [countries, isMobile]);
 
   const zoomedOutAltitude = isMobile ? 3.9 : 2;
   const zoomedInAltitude = isMobile ? 2.4 : 1.4;
@@ -51,11 +87,14 @@ export default function AtlasGlobe({ width, height, countries, selection, visite
       return;
     }
 
-    globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
-    globe.controls().autoRotate = true;
+    globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    globe.controls().autoRotate = !selectionRef.current;
     globe.controls().autoRotateSpeed = 0.35;
     globe.controls().enableZoom = false;
-    globe.pointOfView({ ...START_POSITION, altitude: zoomedOutAltitude });
+
+    if (!selectionRef.current) {
+      globe.pointOfView({ ...START_POSITION, altitude: zoomedOutAltitude });
+    }
   }
 
   function zoomBy(factor: number) {
@@ -97,81 +136,136 @@ export default function AtlasGlobe({ width, height, countries, selection, visite
     );
   }, [selection, isMobile, zoomedInAltitude, zoomedOutAltitude]);
 
-  function capColor(shape: CountryShape) {
-    if (shape.country && shape.country.code === selection?.country.code) {
-      return SELECTED_COLOR;
+  const selectedCode = selection?.country.code;
+
+  const capColor = useCallback(
+    (object: object) => {
+      const shape = object as CountryShape;
+
+      if (shape.country && shape.country.code === selectedCode) {
+        return SELECTED_COLOR;
+      }
+
+      const isHovered = shape === hoveredShape;
+
+      if (shape.country && visitedCountryCodes.has(shape.country.code)) {
+        return visitedColor(isHovered ? 0.95 : 0.7);
+      }
+
+      return regionColor(shape.country?.region, isHovered ? 0.85 : 0.32);
+    },
+    [selectedCode, hoveredShape, visitedCountryCodes],
+  );
+
+  const raisedShape = isLowPower ? null : hoveredShape;
+
+  const altitude = useCallback(
+    (object: object) => {
+      const shape = object as CountryShape;
+
+      if (shape.country && shape.country.code === selectedCode) {
+        return 0.05;
+      }
+
+      return shape === raisedShape ? 0.025 : 0.008;
+    },
+    [selectedCode, raisedShape],
+  );
+
+  const label = useCallback(
+    (object: object) => {
+      const country = (object as CountryShape).country;
+      return country && !hasTouchScreen ? createTooltip(country) : "";
+    },
+    [],
+  );
+
+  const showTouchedName = useCallback((country: Country | undefined) => {
+    if (!hasTouchScreen || !country) {
+      return;
     }
 
-    const isHovered = shape === hoveredShape;
+    window.clearTimeout(hideNameTimer.current);
+    setTouchedCountry(country);
+    hideNameTimer.current = window.setTimeout(() => setTouchedCountry(null), TOUCH_NAME_DURATION);
+  }, []);
 
-    if (shape.country && visitedCountryCodes.has(shape.country.code)) {
-      return visitedColor(isHovered ? 0.95 : 0.7);
-    }
+  const handleHover = useCallback(
+    (object: object | null) => {
+      const shape = object as CountryShape | null;
+      setHoveredShape(shape);
+      showTouchedName(shape?.country);
+    },
+    [showTouchedName],
+  );
 
-    const opacity = isHovered ? 0.85 : 0.32;
-    return regionColor(shape.country?.region, opacity);
-  }
+  const handleClick = useCallback(
+    (object: object, _event: MouseEvent, point: { lat: number; lng: number }) => {
+      const country = (object as CountryShape).country;
 
-  function altitude(shape: CountryShape) {
-    if (shape.country && shape.country.code === selection?.country.code) {
-      return 0.05;
-    }
+      if (country) {
+        showTouchedName(country);
+        onCountryClick(country, { lat: point.lat, lng: point.lng });
+      }
+    },
+    [onCountryClick, showTouchedName],
+  );
 
-    return shape === hoveredShape ? 0.025 : 0.008;
-  }
+  const sideColor = useCallback(() => "rgba(255, 255, 255, 0.06)", []);
+  const strokeColor = useCallback(() => "rgba(255, 255, 255, 0.28)", []);
+  const arcColor = useCallback(() => ARC_COLORS, []);
+  const arcGap = useCallback(() => Math.random() * 2, []);
+  const ringColor = useCallback(() => (progress: number) => `rgba(253, 224, 71, ${1 - progress})`, []);
+  const pinElement = useCallback((item: object) => createPinElement(item as Selection), []);
+  const rings = useMemo(() => (selection ? [selection] : []), [selection]);
 
   return (
     <>
       <GlobeControls onZoomIn={() => zoomBy(0.75)} onZoomOut={() => zoomBy(1.3)} onReset={resetView} />
+      <CountryNameChip country={touchedCountry} isRaised={Boolean(selection)} />
+      <p className="sr-only" aria-live="polite">
+        {selection ? `${selection.country.name} selecionado. Veja filmes e músicas no painel.` : ""}
+      </p>
       <Globe
       ref={globeRef}
       width={width}
       height={height}
       backgroundColor="rgba(0,0,0,0)"
-      rendererConfig={{ antialias: !isMobile, alpha: true, powerPreference: "high-performance" }}
+      rendererConfig={RENDERER_CONFIG}
       globeMaterial={globeMaterial}
       showAtmosphere
       atmosphereColor="#a78bfa"
       atmosphereAltitude={0.22}
       onGlobeReady={handleGlobeReady}
       polygonsData={shapes}
-      polygonCapColor={(shape) => capColor(shape as CountryShape)}
-      polygonSideColor={() => "rgba(255, 255, 255, 0.06)"}
-      polygonStrokeColor={() => "rgba(255, 255, 255, 0.28)"}
-      polygonAltitude={(shape) => altitude(shape as CountryShape)}
+      polygonCapColor={capColor}
+      polygonSideColor={sideColor}
+      polygonStrokeColor={strokeColor}
+      polygonAltitude={altitude}
       polygonsTransitionDuration={300}
-      polygonLabel={(shape) => {
-        const country = (shape as CountryShape).country;
-        return country && !isMobile ? createTooltip(country) : "";
-      }}
-      onPolygonHover={(shape) => setHoveredShape(shape as CountryShape | null)}
-      onPolygonClick={(shape, _event, point) => {
-        const country = (shape as CountryShape).country;
-
-        if (country) {
-          onCountryClick(country, { lat: point.lat, lng: point.lng });
-        }
-      }}
+      polygonLabel={label}
+      onPolygonHover={handleHover}
+      onPolygonClick={handleClick}
       arcsData={arcs}
-      arcColor={() => ARC_COLORS}
+      arcColor={arcColor}
       arcStroke={0.4}
       arcDashLength={0.35}
       arcDashGap={1.2}
-      arcDashInitialGap={() => Math.random() * 2}
+      arcDashInitialGap={arcGap}
       arcDashAnimateTime={3200}
       arcAltitudeAutoScale={0.4}
       ringsData={rings}
       ringLat="lat"
       ringLng="lng"
-      ringColor={() => (progress: number) => `rgba(253, 224, 71, ${1 - progress})`}
+      ringColor={ringColor}
       ringMaxRadius={5}
       ringPropagationSpeed={2.5}
       ringRepeatPeriod={850}
-      htmlElementsData={pins}
+      htmlElementsData={rings}
       htmlLat="lat"
       htmlLng="lng"
       htmlAltitude={0.06}
-      htmlElement={(item) => createPinElement(item as Selection)}
+      htmlElement={pinElement}
       />
     </>
   );

@@ -17,32 +17,6 @@ function isDialogOpen() {
   return document.querySelector("[aria-modal='true']") !== null;
 }
 
-function canScrollInside(target: EventTarget | null, direction: number) {
-  let element = target instanceof Element ? target : null;
-
-  while (element) {
-    const { overflowY } = window.getComputedStyle(element);
-    const isScrollable = (overflowY === "auto" || overflowY === "scroll") && element.scrollHeight > element.clientHeight;
-
-    if (isScrollable) {
-      const canGoDown = element.scrollTop + element.clientHeight < element.scrollHeight - 1;
-      const canGoUp = element.scrollTop > 0;
-
-      if ((direction > 0 && canGoDown) || (direction < 0 && canGoUp)) {
-        return true;
-      }
-    }
-
-    if (element.hasAttribute("data-own-scroll")) {
-      return false;
-    }
-
-    element = element.parentElement;
-  }
-
-  return false;
-}
-
 function isTyping(target: EventTarget | null) {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 }
@@ -74,19 +48,9 @@ export function useSectionNavigation() {
 
   useEffect(() => {
     let touchStartY = 0;
-    let touchLastY = 0;
 
     function handleWheel(event: WheelEvent) {
-      if (hasOwnScroll(event.target)) {
-        if (!canScrollInside(event.target, event.deltaY)) {
-          event.preventDefault();
-        }
-        return;
-      }
-
-      event.preventDefault();
-
-      if (isDialogOpen()) {
+      if (hasOwnScroll(event.target) || isDialogOpen()) {
         return;
       }
 
@@ -97,20 +61,11 @@ export function useSectionNavigation() {
 
     function handleTouchStart(event: TouchEvent) {
       touchStartY = event.touches[0].clientY;
-      touchLastY = touchStartY;
     }
 
-    function handleTouchMove(event: TouchEvent) {
-      const currentY = event.touches[0].clientY;
-      const direction = touchLastY - currentY;
-      touchLastY = currentY;
-
-      if (hasOwnScroll(event.target) && direction === 0) {
-        return;
-      }
-
-      if (!hasOwnScroll(event.target) || !canScrollInside(event.target, direction)) {
-        event.preventDefault();
+    function handleScroll() {
+      if (!isMoving.current) {
+        currentSection.current = Math.round(window.scrollY / window.innerHeight);
       }
     }
 
@@ -153,18 +108,18 @@ export function useSectionNavigation() {
     history.scrollRestoration = "manual";
     window.scrollTo(0, 0);
 
-    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("wheel", handleWheel, { passive: true });
     window.addEventListener("touchstart", handleTouchStart, { passive: true });
-    window.addEventListener("touchmove", handleTouchMove, { passive: false });
-    window.addEventListener("touchend", handleTouchEnd);
+    window.addEventListener("touchend", handleTouchEnd, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("resize", handleResize);
 
     return () => {
       window.removeEventListener("wheel", handleWheel);
       window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("touchend", handleTouchEnd);
+      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", handleResize);
     };

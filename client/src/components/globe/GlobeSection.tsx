@@ -19,6 +19,15 @@ type Props = {
   onSearchSelect: (country: Country, tab: PanelTab, movie?: Movie) => void;
 };
 
+function revealCircle(progress: number) {
+  if (progress >= 0.995) {
+    return "none";
+  }
+
+  const radius = Math.max(0, (progress - 0.35) / 0.65) * 75;
+  return `circle(${radius}% at 50% 50%)`;
+}
+
 function GlobeLoading() {
   return (
     <div className="flex h-full items-center justify-center">
@@ -35,11 +44,12 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
   const sectionRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
   const shouldLoadGlobe = useInView(triggerRef, { once: true, margin: "600px 0px" });
+  const isGlobeOnScreen = useInView(sectionRef, { amount: 0.05 });
   const { ref: globeAreaRef, width, height } = useElementSize<HTMLDivElement>();
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "start start"] });
   const pinY = useTransform(scrollYProgress, [0, 1], ["-100%", "0%"]);
-  const reveal = useTransform(scrollYProgress, [0.35, 1], ["circle(0% at 50% 50%)", "circle(75% at 50% 50%)"]);
+  const reveal = useTransform(scrollYProgress, revealCircle);
   const portalScale = useTransform(scrollYProgress, [0.35, 1], [0, 4.1]);
   const portalOpacity = useTransform(scrollYProgress, [0.3, 0.45, 0.85, 1], [0, 1, 0.6, 0]);
   const globeScale = useTransform(scrollYProgress, [0.35, 1], [0.7, 1]);
@@ -73,6 +83,7 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
           {shouldLoadGlobe && width > 0 && (
             <Suspense fallback={<GlobeLoading />}>
               <AtlasGlobe
+                isActive={isGlobeOnScreen}
                 width={width}
                 height={height}
                 countries={countries}

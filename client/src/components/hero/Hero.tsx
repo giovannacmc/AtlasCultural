@@ -3,6 +3,7 @@ import { ChevronDown, Dices, Rocket } from "lucide-react";
 import { useRef } from "react";
 import { useCenterOffset } from "../../hooks/useCenterOffset";
 import { useFontsReady } from "../../hooks/useFontsReady";
+import { isLowPower } from "../../lib/devicePower";
 import { usePointerParallax } from "../../hooks/usePointerParallax";
 import { PlanetLogo } from "../PlanetLogo";
 import { Aurora } from "./Aurora";
@@ -23,11 +24,14 @@ type Props = {
   onSurprise: () => void;
 };
 
+const HIDDEN_TEXT = isLowPower ? { opacity: 0, y: 24 } : { opacity: 0, y: 24, filter: "blur(10px)" };
+const SHOWN_TEXT = isLowPower ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, filter: "blur(0px)" };
+
 function appear(delay: number) {
   return {
-    initial: { opacity: 0, y: 24, filter: "blur(10px)" },
+    initial: HIDDEN_TEXT,
     transition: { delay: INTRO_DELAY + delay, duration: 1.1, ease: SMOOTH_EASE },
-    variants: { visible: { opacity: 1, y: 0, filter: "blur(0px)" } },
+    variants: { visible: SHOWN_TEXT },
   };
 }
 
@@ -79,7 +83,7 @@ export function Hero({ onStart, onSurprise }: Props) {
           </motion.div>
 
           <motion.div
-            style={{ scale: textScale, opacity: textOpacity, filter: textBlur }}
+            style={isLowPower ? { scale: textScale, opacity: textOpacity } : { scale: textScale, opacity: textOpacity, filter: textBlur }}
             className="flex flex-col items-center"
           >
             <motion.p

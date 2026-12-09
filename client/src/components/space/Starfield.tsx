@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isLowPower } from "../../lib/devicePower";
 
 type Star = {
   x: number;
@@ -15,7 +16,7 @@ type ShootingStar = {
   life: number;
 };
 
-const MAX_PIXEL_RATIO = 1.5;
+const MAX_PIXEL_RATIO = isLowPower ? 1 : 1.5;
 const SHOOTING_STAR_MIN_WAIT = 2500;
 const SHOOTING_STAR_EXTRA_WAIT = 4000;
 const SHOOTING_STAR_TAIL = 9;
@@ -83,7 +84,7 @@ export function Starfield() {
       }
 
       const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-      const amount = window.innerWidth < 768 ? 260 : 520;
+      const amount = window.innerWidth < 768 ? 170 : isLowPower ? 300 : 520;
 
       width = window.innerWidth;
       height = window.innerHeight;
