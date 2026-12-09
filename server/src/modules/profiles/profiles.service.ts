@@ -1,3 +1,4 @@
+import { notifyFollow, removeFollowNotification } from "../notifications/notifications.service.js";
 import { AppError } from "../../errors/AppError.js";
 import { prisma } from "../../lib/prisma.js";
 import { getPassport } from "../discoveries/discoveries.service.js";
@@ -90,16 +91,24 @@ export async function followUser(followerId: string, username: string) {
     throw new AppError("Você não pode seguir o seu próprio perfil", 400);
   }
 
+  const existing = await prisma.follow.findUnique({ where: { followerId_followingId: { followerId, followingId } } });
+
+  if (existing) {
+    return;
+  }
+
   await prisma.follow.upsert({
     where: { followerId_followingId: { followerId, followingId } },
     update: {},
     create: { followerId, followingId },
   });
+  await notifyFollow(followingId, followerId);
 }
 
 export async function unfollowUser(followerId: string, username: string) {
   const followingId = await findUserIdByUsername(username);
   await prisma.follow.deleteMany({ where: { followerId, followingId } });
+  await removeFollowNotification(followingId, followerId);
 }
 
 export async function listFollowers(username: string) {

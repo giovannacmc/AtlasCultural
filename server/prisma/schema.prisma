@@ -8,25 +8,27 @@ datasource db {
 }
 
 model User {
-  id              String      @id @default(uuid())
-  name            String
-  username        String      @unique
-  email           String      @unique
-  passwordHash    String
-  birthDate       DateTime?   @db.Date
-  avatar          Json?
-  emailVerifiedAt DateTime?
-  sessionVersion  Int         @default(0)
-  lastSeenAt      DateTime?
-  createdAt       DateTime    @default(now())
-  discoveries     Discovery[]
-  emailCodes      EmailCode[]
-  reviews         Review[]
-  savedItems      SavedItem[]
-  reviewReports   ReviewReport[]
-  following       Follow[]       @relation("following")
-  followers       Follow[]       @relation("followers")
-  reviewLikes     ReviewLike[]
+  id                String         @id @default(uuid())
+  name              String
+  username          String         @unique
+  email             String         @unique
+  passwordHash      String
+  birthDate         DateTime?      @db.Date
+  avatar            Json?
+  emailVerifiedAt   DateTime?
+  sessionVersion    Int            @default(0)
+  lastSeenAt        DateTime?
+  createdAt         DateTime       @default(now())
+  discoveries       Discovery[]
+  emailCodes        EmailCode[]
+  reviews           Review[]
+  savedItems        SavedItem[]
+  reviewReports     ReviewReport[]
+  following         Follow[]       @relation("following")
+  followers         Follow[]       @relation("followers")
+  reviewLikes       ReviewLike[]
+  notifications     Notification[] @relation("received")
+  sentNotifications Notification[] @relation("sent")
 }
 
 enum EmailCodePurpose {
@@ -141,4 +143,22 @@ model ReviewLike {
 
   @@id([userId, reviewId])
   @@index([reviewId])
+}
+
+enum NotificationType {
+  FOLLOW
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  actorId   String
+  type      NotificationType
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation("received", fields: [userId], references: [id], onDelete: Cascade)
+  actor     User             @relation("sent", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, actorId, type])
+  @@index([userId, createdAt])
 }
