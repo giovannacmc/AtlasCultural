@@ -1,3 +1,4 @@
+import type { MotionValue } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { isLowPower } from "../../lib/devicePower";
 
@@ -55,7 +56,7 @@ function easeOutCubic(progress: number) {
   return 1 - Math.pow(1 - progress, 3);
 }
 
-export function Starfield() {
+export function Starfield({ progress }: { progress: MotionValue<number> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -72,7 +73,7 @@ export function Starfield() {
     let stars: Star[] = [];
     let animationFrame = 0;
     let lastTime = performance.now();
-    let lastScrollY = window.scrollY;
+    let lastPosition = progress.get() * window.innerHeight;
     let scrollBoost = 0;
     let shootingStars: ShootingStar[] = [];
     let nextShootingStarAt = performance.now() + SHOOTING_STAR_MIN_WAIT;
@@ -99,8 +100,9 @@ export function Starfield() {
       const warpProgress = Math.min((time - startTime) / WARP_DURATION_IN_MS, 1);
       const baseSpeed = WARP_SPEED - (WARP_SPEED - CRUISE_SPEED) * easeOutCubic(warpProgress);
 
-      const scrollDistance = Math.abs(window.scrollY - lastScrollY);
-      lastScrollY = window.scrollY;
+      const position = progress.get() * window.innerHeight;
+      const scrollDistance = Math.abs(position - lastPosition);
+      lastPosition = position;
       scrollBoost = Math.min(scrollBoost * 0.92 + scrollDistance * SCROLL_BOOST, WARP_SPEED);
 
       return baseSpeed + scrollBoost;
@@ -194,7 +196,7 @@ export function Starfield() {
       cancelAnimationFrame(animationFrame);
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [progress]);
 
   return <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />;
 }

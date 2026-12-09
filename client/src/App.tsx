@@ -36,7 +36,7 @@ const PrivacyModal = lazy(() =>
 );
 
 export default function App() {
-  const goToSection = useSectionNavigation();
+  const { progress, activeSection, goToSection } = useSectionNavigation();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [isPassportOpen, setIsPassportOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
@@ -79,8 +79,8 @@ export default function App() {
   return (
     <>
       <Nebula />
-      <Starfield />
-      <Brand onClick={() => goToSection(0)} />
+      <Starfield progress={progress} />
+      <Brand progress={progress} onClick={() => goToSection(0)} />
       <UserMenu
         isHidden={Boolean(selection)}
         onOpenPassport={() => setIsPassportOpen(true)}
@@ -88,9 +88,11 @@ export default function App() {
         onOpenFeed={() => setIsFeedOpen(true)}
       />
 
-      <main>
-        <Hero onStart={scrollToGlobe} onSurprise={handleSurprise} />
+      <main className="fixed inset-0 overflow-hidden">
+        <Hero progress={progress} isActive={activeSection === 0} onStart={scrollToGlobe} onSurprise={handleSurprise} />
         <GlobeSection
+          progress={progress}
+          isActive={activeSection === 1}
           countries={countries}
           selection={selection}
           visitedCountryCodes={visitedCountryCodes}

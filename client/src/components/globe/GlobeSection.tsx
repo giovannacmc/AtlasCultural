@@ -1,5 +1,5 @@
-import { motion, useInView, useScroll, useTransform } from "framer-motion";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { motion, useTransform, type MotionValue } from "framer-motion";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useElementSize } from "../../hooks/useElementSize";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { isLowPower } from "../../lib/devicePower";
@@ -14,21 +14,14 @@ const PANEL_WIDTH = 480;
 const GLOBE_LOAD_DELAY = 3500;
 
 type Props = {
+  progress: MotionValue<number>;
+  isActive: boolean;
   countries: Country[];
   selection: Selection | null;
   visitedCountryCodes: Set<string>;
   onCountryClick: (country: Country, point: { lat: number; lng: number }) => void;
   onSearchSelect: (country: Country, tab: PanelTab, movie?: Movie) => void;
 };
-
-function revealCircle(progress: number) {
-  if (progress >= 0.995) {
-    return "none";
-  }
-
-  const radius = Math.max(0, (progress - 0.35) / 0.65) * 75;
-  return `circle(${radius}% at 50% 50%)`;
-}
 
 function GlobeLoading() {
   return (
@@ -41,42 +34,40 @@ function GlobeLoading() {
   );
 }
 
-export function GlobeSection({ countries, selection, visitedCountryCodes, onCountryClick, onSearchSelect }: Props) {
+export function GlobeSection({
+  progress,
+  isActive,
+  countries,
+  selection,
+  visitedCountryCodes,
+  onCountryClick,
+  onSearchSelect,
+}: Props) {
   const isMobile = useIsMobile();
-  const sectionRef = useRef<HTMLElement>(null);
-  const triggerRef = useRef<HTMLDivElement>(null);
-  const isGlobeNear = useInView(triggerRef, { once: true, margin: "0px 0px -20px 0px" });
   const [isIntroOver, setIsIntroOver] = useState(false);
-  const shouldLoadGlobe = isGlobeNear || isIntroOver;
+  const shouldLoadGlobe = isActive || isIntroOver;
+  const { ref: globeAreaRef, width, height } = useElementSize<HTMLDivElement>();
 
   useEffect(() => {
     const timer = window.setTimeout(() => setIsIntroOver(true), GLOBE_LOAD_DELAY);
     return () => window.clearTimeout(timer);
   }, []);
-  const isGlobeOnScreen = useInView(sectionRef, { amount: 0.05 });
-  const { ref: globeAreaRef, width, height } = useElementSize<HTMLDivElement>();
 
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "start start"] });
-  const pinY = useTransform(scrollYProgress, [0, 1], ["-100%", "0%"]);
-  const reveal = useTransform(scrollYProgress, revealCircle);
-  const portalScale = useTransform(scrollYProgress, [0.35, 1], [0, 4.1]);
-  const portalOpacity = useTransform(scrollYProgress, [0.3, 0.45, 0.85, 1], [0, 1, 0.6, 0]);
-  const globeScale = useTransform(scrollYProgress, [0.35, 1], [0.7, 1]);
-  const titleY = useTransform(scrollYProgress, [0.6, 1], [30, 0]);
-  const titleOpacity = useTransform(scrollYProgress, [0.7, 1], [0, 1]);
-  const simpleFade = useTransform(scrollYProgress, [0.45, 1], [0, 1]);
+  const contentOpacity = useTransform(progress, isLowPower ? [0.45, 1] : [0.4, 0.85], [0, 1]);
+  const portalScale = useTransform(progress, [0.35, 1], [0, 4.1]);
+  const portalOpacity = useTransform(progress, [0.3, 0.45, 0.85, 1], [0, 1, 0.6, 0]);
+  const globeScale = useTransform(progress, [0.35, 1], [0.6, 1]);
+  const titleY = useTransform(progress, [0.6, 1], [30, 0]);
+  const titleOpacity = useTransform(progress, [0.7, 1], [0, 1]);
 
-  const contentStyle = isLowPower ? { y: pinY, opacity: simpleFade } : { y: pinY, clipPath: reveal };
   const globeStyle = isLowPower ? undefined : { scale: globeScale };
 
   const searchOffset = selection && !isMobile ? -PANEL_WIDTH / 2 : 0;
   const hideSearch = Boolean(selection) && isMobile;
 
   return (
-    <section ref={sectionRef} className="relative h-dvh">
-      <div ref={triggerRef} className="absolute -top-px h-px w-full" />
-
-      <motion.div style={contentStyle} className="absolute inset-0 overflow-hidden">
+    <section inert={!isActive} className={`absolute inset-0 ${isActive ? "" : "pointer-events-none"}`}>
+      <motion.div style={{ opacity: contentOpacity }} className="absolute inset-0 overflow-hidden">
         <motion.div
           style={{ y: titleY, opacity: titleOpacity }}
           className="pointer-events-none absolute inset-x-0 top-20 z-10 px-6 text-center md:top-8"
@@ -96,7 +87,7 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
           {shouldLoadGlobe && width > 0 && (
             <Suspense fallback={<GlobeLoading />}>
               <AtlasGlobe
-                isActive={isGlobeOnScreen}
+                isActive={isActive}
                 width={width}
                 height={height}
                 countries={countries}
@@ -119,12 +110,12 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
 
       {!isLowPower && (
         <motion.div
-          style={{ y: pinY, opacity: portalOpacity }}
+          style={{ opacity: portalOpacity }}
           className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
         >
           <motion.div
             style={{ scale: portalScale }}
-            className="h-[30vmax] w-[30vmax] rounded-full border-2 border-cyan-200/70 shadow-[0_0_60px_rgb(103_232_249/0.6),inset_0_0_80px_rgb(167_139_250/0.55)]"
+            className="h-[30vmax] w-[30vmax] rounded-full will-change-transform border-2 border-cyan-200/70 shadow-[0_0_60px_rgb(103_232_249/0.6),inset_0_0_80px_rgb(167_139_250/0.55)]"
           />
         </motion.div>
       )}

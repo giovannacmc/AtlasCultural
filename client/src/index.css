@@ -99,6 +99,7 @@
 html {
   background: var(--color-space-950);
   color: white;
+  overflow: hidden;
   overscroll-behavior: none;
   scrollbar-width: none;
   -webkit-tap-highlight-color: transparent;
@@ -109,7 +110,6 @@ body {
   margin: 0;
   min-height: 100svh;
   font-family: var(--font-sans);
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 

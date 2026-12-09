@@ -1,9 +1,13 @@
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useTransform, type MotionValue } from "framer-motion";
 import { PlanetLogo } from "./PlanetLogo";
 
-export function Brand({ onClick }: { onClick: () => void }) {
-  const { scrollY } = useScroll();
-  const opacity = useTransform(scrollY, [250, 550], [0, 1]);
+type Props = {
+  progress: MotionValue<number>;
+  onClick: () => void;
+};
+
+export function Brand({ progress, onClick }: Props) {
+  const opacity = useTransform(progress, [0.3, 0.7], [0, 1]);
 
   return (
     <motion.button

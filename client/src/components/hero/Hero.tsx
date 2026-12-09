@@ -1,4 +1,4 @@
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useTransform, type MotionValue } from "framer-motion";
 import { ChevronDown, Dices, Rocket } from "lucide-react";
 import { useRef } from "react";
 import { useCenterOffset } from "../../hooks/useCenterOffset";
@@ -20,6 +20,8 @@ const STATS = [
 ];
 
 type Props = {
+  progress: MotionValue<number>;
+  isActive: boolean;
   onStart: () => void;
   onSurprise: () => void;
 };
@@ -35,7 +37,7 @@ function appear(delay: number) {
   };
 }
 
-export function Hero({ onStart, onSurprise }: Props) {
+export function Hero({ progress, isActive, onStart, onSurprise }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const planetRef = useRef<HTMLDivElement>(null);
   const fontsReady = useFontsReady();
@@ -44,31 +46,29 @@ export function Hero({ onStart, onSurprise }: Props) {
   const backgroundX = useTransform(pointer.x, (value) => value * -18);
   const backgroundY = useTransform(pointer.y, (value) => value * -12);
 
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
-  const pinY = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+  const textScale = useTransform(progress, [0, 0.5], [1, 1.6]);
+  const textOpacity = useTransform(progress, [0, 0.4], [1, 0]);
+  const decorOpacity = useTransform(progress, [0, 0.3], [1, 0]);
 
-  const textScale = useTransform(scrollYProgress, [0, 0.5], [1, 1.6]);
-  const textOpacity = useTransform(scrollYProgress, [0, 0.4], [1, 0]);
-  const textBlur = useTransform(scrollYProgress, [0, 0.4], ["blur(0px)", "blur(14px)"]);
-  const decorOpacity = useTransform(scrollYProgress, [0, 0.3], [1, 0]);
-
-  const planetY = useTransform(scrollYProgress, (progress) => Math.min(progress / 0.4, 1) * planetOffset.current);
-  const planetScale = useTransform(scrollYProgress, [0, 0.4, 0.65], [1, 4, 10]);
-  const planetOpacity = useTransform(scrollYProgress, [0.45, 0.62], [1, 0]);
-  const simpleLift = useTransform(scrollYProgress, [0, 0.4], [0, -40]);
+  const planetY = useTransform(progress, (value) => Math.min(value / 0.4, 1) * planetOffset.current);
+  const planetScale = useTransform(progress, [0, 0.4, 0.65], [1, 4, 10]);
+  const planetOpacity = useTransform(progress, [0.45, 0.62], [1, 0]);
+  const simpleLift = useTransform(progress, [0, 0.4], [0, -40]);
 
   const planetStyle = isLowPower
     ? { y: simpleLift, opacity: textOpacity }
     : { y: planetY, scale: planetScale, opacity: planetOpacity };
-  const textStyle = isLowPower
-    ? { y: simpleLift, opacity: textOpacity }
-    : { scale: textScale, opacity: textOpacity, filter: textBlur };
+  const textStyle = isLowPower ? { y: simpleLift, opacity: textOpacity } : { scale: textScale, opacity: textOpacity };
 
   const visible = fontsReady ? "visible" : undefined;
 
   return (
-    <section ref={sectionRef} className="relative h-dvh">
-      <motion.div style={{ y: pinY }} className="absolute inset-0 flex items-center justify-center overflow-hidden px-6">
+    <section
+      ref={sectionRef}
+      inert={!isActive}
+      className={`absolute inset-0 ${isActive ? "" : "pointer-events-none"}`}
+    >
+      <div className="absolute inset-0 flex items-center justify-center overflow-hidden px-6">
         <motion.div style={{ opacity: decorOpacity, x: backgroundX, y: backgroundY }} className="absolute inset-0">
           <Aurora />
           <OrbitRings />
@@ -85,7 +85,11 @@ export function Hero({ onStart, onSurprise }: Props) {
                 <motion.div style={{ opacity: decorOpacity }} className="absolute -inset-10">
                   <OrbitText />
                 </motion.div>
-                <PlanetLogo size={92} look={pointer} className="animate-float drop-shadow-[0_0_30px_rgb(129_140_248/0.55)]" />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 scale-150 rounded-full bg-[radial-gradient(circle,rgb(129_140_248/0.45),transparent_65%)]"
+                />
+                <PlanetLogo size={92} look={pointer} className="relative animate-float" />
               </div>
             </motion.div>
           </motion.div>
@@ -159,7 +163,7 @@ export function Hero({ onStart, onSurprise }: Props) {
             <ChevronDown size={28} className="animate-bounce" />
           </motion.button>
         </motion.div>
-      </motion.div>
+      </div>
     </section>
   );
 }
