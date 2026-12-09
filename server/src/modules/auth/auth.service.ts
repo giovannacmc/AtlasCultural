@@ -7,7 +7,7 @@ import type { LoginInput, RegisterInput, ResetPasswordInput } from "./auth.schem
 import type { Session } from "./auth.session.js";
 import type { Avatar } from "./avatar.schema.js";
 import { consumeEmailCode, sendEmailCode } from "./emailCodes.service.js";
-import { generateUsername } from "./usernames.js";
+import { generateUsername, isDuplicateError } from "./usernames.js";
 
 const SALT_ROUNDS = 12;
 const DUMMY_HASH = bcrypt.hashSync("senha-que-ninguem-usa", SALT_ROUNDS);
@@ -35,6 +35,24 @@ export function toSession(user: User): Session {
   return { userId: user.id, version: user.sessionVersion };
 }
 
+const CREATE_ATTEMPTS = 3;
+
+async function createUserWithFreeUsername(data: { name: string; email: string; birthDate: Date; passwordHash: string }) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await prisma.user.create({ data: { ...data, username: await generateUsername(data.name) } });
+    } catch (error) {
+      if (isDuplicateError(error, "email")) {
+        throw new AppError("Já existe uma conta com esse e-mail", 409);
+      }
+
+      if (!isDuplicateError(error, "username") || attempt >= CREATE_ATTEMPTS) {
+        throw error;
+      }
+    }
+  }
+}
+
 export async function registerUser({ name, email, birthDate, password }: RegisterInput) {
   const existingUser = await prisma.user.findUnique({ where: { email } });
 
@@ -43,9 +61,7 @@ export async function registerUser({ name, email, birthDate, password }: Registe
   }
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await prisma.user.create({
-    data: { name, username: await generateUsername(name), email, birthDate: new Date(birthDate), passwordHash },
-  });
+  const user = await createUserWithFreeUsername({ name, email, birthDate: new Date(birthDate), passwordHash });
 
   await sendEmailCode(user, EmailCodePurpose.VERIFY_EMAIL).catch((error) => console.error(error));
 

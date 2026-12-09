@@ -61,12 +61,26 @@ export async function generateUsername(name: string) {
   throw new AppError("Não foi possível criar sua conta agora. Tente de novo.", 500);
 }
 
-export async function updateUsername(userId: string, username: string) {
+export function isDuplicateError(error: unknown, field: string) {
+  const prismaError = error as { code?: string; meta?: { target?: unknown } };
+  return prismaError.code === "P2002" && JSON.stringify(prismaError.meta ?? "").includes(field);
+}
+
+export async function updateUsername(userId: string, requestedUsername: string) {
+  const username = usernameSchema.parse(requestedUsername);
   const owner = await prisma.user.findUnique({ where: { username }, select: { id: true } });
 
   if (owner && owner.id !== userId) {
     throw new AppError("Esse nome de usuário já está em uso", 409);
   }
 
-  return prisma.user.update({ where: { id: userId }, data: { username } });
+  try {
+    return await prisma.user.update({ where: { id: userId }, data: { username } });
+  } catch (error) {
+    if (isDuplicateError(error, "username")) {
+      throw new AppError("Esse nome de usuário já está em uso", 409);
+    }
+
+    throw error;
+  }
 }

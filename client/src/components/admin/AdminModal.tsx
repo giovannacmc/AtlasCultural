@@ -129,10 +129,11 @@ function AdminContent({ overview }: { overview: AdminOverview }) {
       <section className="mt-3 rounded-2xl bg-white/5 p-4">
         <h3 className="mb-3 text-sm font-semibold">Últimos cadastros</h3>
         <div className="thin-scrollbar overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="text-xs text-white/45">
               <tr>
                 <th className="pb-2 font-medium">Nome</th>
+                <th className="pb-2 font-medium">Usuário</th>
                 <th className="pb-2 font-medium">E-mail</th>
                 <th className="pb-2 font-medium">Cadastro</th>
                 <th className="pb-2 font-medium">Último acesso</th>
@@ -143,6 +144,7 @@ function AdminContent({ overview }: { overview: AdminOverview }) {
               {overview.recentUsers.map((user) => (
                 <tr key={user.id} className="border-t border-white/5">
                   <td className="py-2.5 pr-3">{user.name}</td>
+                  <td className="py-2.5 pr-3 text-cyan-100/80">@{user.username}</td>
                   <td className="py-2.5 pr-3 text-white/70">
                     <span className="inline-flex items-center gap-1.5">
                       {user.email}

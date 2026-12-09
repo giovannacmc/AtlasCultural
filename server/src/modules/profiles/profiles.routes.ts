@@ -6,11 +6,13 @@ import {
   getProfileController,
   listFollowersController,
   listFollowingController,
+  searchPeopleController,
   unfollowController,
 } from "./profiles.controller.js";
 
 export const profilesRoutes = Router();
 
+profilesRoutes.get("/", requireAuth, searchPeopleController);
 profilesRoutes.get("/:username", optionalAuth, getProfileController);
 profilesRoutes.get("/:username/followers", listFollowersController);
 profilesRoutes.get("/:username/following", listFollowingController);

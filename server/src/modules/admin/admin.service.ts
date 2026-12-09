@@ -74,6 +74,7 @@ async function findRecentUsers() {
     select: {
       id: true,
       name: true,
+      username: true,
       email: true,
       emailVerifiedAt: true,
       lastSeenAt: true,
@@ -85,6 +86,7 @@ async function findRecentUsers() {
   return users.map((user) => ({
     id: user.id,
     name: user.name,
+    username: user.username,
     email: user.email,
     emailVerified: user.emailVerifiedAt !== null,
     lastSeenAt: user.lastSeenAt,

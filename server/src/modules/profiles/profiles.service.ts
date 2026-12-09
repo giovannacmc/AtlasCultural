@@ -8,6 +8,33 @@ const PEOPLE_LIMIT = 100;
 
 const PERSON = { id: true, name: true, username: true, avatar: true } as const;
 
+const PEOPLE_SEARCH_LIMIT = 5;
+const MIN_PEOPLE_SEARCH_LENGTH = 2;
+
+export async function searchPeople(text: string, viewerId?: string) {
+  const search = text
+    .replace(/^@/, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "");
+
+  if (!viewerId || search.length < MIN_PEOPLE_SEARCH_LENGTH) {
+    return [];
+  }
+
+  const people = await prisma.user.findMany({
+    where: {
+      username: { startsWith: search },
+      id: { not: viewerId },
+    },
+    select: { ...PERSON, followers: { where: { followerId: viewerId }, select: { followerId: true } } },
+    orderBy: [{ username: "asc" }],
+    take: PEOPLE_SEARCH_LIMIT,
+  });
+
+  return people.map(({ followers, ...person }) => ({ ...person, isFollowing: followers.length > 0 }));
+}
+
 async function findUserIdByUsername(username: string) {
   const user = await prisma.user.findUnique({ where: { username }, select: { id: true } });
 

@@ -8,6 +8,6 @@ const searchQuerySchema = z.object({
 
 export async function searchController(request: Request, response: Response) {
   const { q } = searchQuerySchema.parse(request.query);
-  const results = await searchEverything(q);
+  const results = await searchEverything(q, request.userId);
   response.json(results);
 }

@@ -8,6 +8,7 @@ export type RankedItem = {
 export type AdminUser = {
   id: string;
   name: string;
+  username: string;
   email: string;
   emailVerified: boolean;
   lastSeenAt: string | null;

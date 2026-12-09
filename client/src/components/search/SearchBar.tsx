@@ -6,9 +6,11 @@ import { fetchMovie } from "../../api/movies";
 import { fetchArtistCountryCode } from "../../api/music";
 import { searchEverything } from "../../api/search";
 import { usePlayer } from "../../contexts/PlayerContext";
+import { useProfile } from "../../contexts/ProfileContext";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import type { Country } from "../../types/country";
 import type { Movie } from "../../types/movie";
+import type { Person } from "../../types/profile";
 import type { PanelTab } from "../../types/selection";
 import type { Track } from "../../types/track";
 import { SearchResultsList } from "./SearchResultsList";
@@ -23,6 +25,7 @@ type Props = {
 export function SearchBar({ countries, onSelectCountry }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { play } = usePlayer();
+  const { openProfile } = useProfile();
   const [text, setText] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -100,6 +103,11 @@ export function SearchBar({ countries, onSelectCountry }: Props) {
     }
   }
 
+  function handlePersonClick(person: Person) {
+    openProfile(person.username);
+    finishSearch();
+  }
+
   const showResults = isOpen && searchText.length >= MIN_SEARCH_LENGTH && results;
 
   return (
@@ -133,6 +141,7 @@ export function SearchBar({ countries, onSelectCountry }: Props) {
               onCountryClick={handleCountryClick}
               onMovieClick={handleMovieClick}
               onTrackClick={handleTrackClick}
+              onPersonClick={handlePersonClick}
             />
           </motion.div>
         )}
@@ -141,6 +150,12 @@ export function SearchBar({ countries, onSelectCountry }: Props) {
       <div className="glass flex items-center gap-3 rounded-full bg-space-900/60 px-5 py-3.5 shadow-[0_0_40px_rgb(99_102_241/0.25)] transition-shadow focus-within:shadow-[0_0_50px_rgb(34_211_238/0.3)]">
         <Search size={18} className="shrink-0 text-cyan-200/80" />
         <input
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={60}
           value={text}
           onChange={(event) => {
             setText(event.target.value);
@@ -149,8 +164,8 @@ export function SearchBar({ countries, onSelectCountry }: Props) {
           }}
           onFocus={() => setIsOpen(true)}
           onKeyDown={(event) => event.key === "Escape" && setIsOpen(false)}
-          placeholder="Busque um país, filme ou música..."
-          className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none sm:text-base"
+          placeholder="Busque país, filme, música ou @usuário"
+          className="min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-white/40 focus:outline-none"
         />
         {isFetching && <Loader2 size={16} className="shrink-0 animate-spin text-cyan-200" />}
       </div>

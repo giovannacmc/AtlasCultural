@@ -6,12 +6,22 @@ import {
   getPublicProfile,
   listFollowers,
   listFollowing,
+  searchPeople,
   unfollowUser,
 } from "./profiles.service.js";
 
 const profileParamsSchema = z.object({
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,20}$/, "Perfil inválido"),
 });
+
+const peopleSearchSchema = z.object({
+  q: z.string().trim().min(2, "Digite pelo menos 2 letras").max(40),
+});
+
+export async function searchPeopleController(request: Request, response: Response) {
+  const { q } = peopleSearchSchema.parse(request.query);
+  response.json(await searchPeople(q, getUserId(request)));
+}
 
 function readUsername(request: Request) {
   return profileParamsSchema.parse(request.params).username;

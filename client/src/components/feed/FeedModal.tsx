@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useProfile } from "../../contexts/ProfileContext";
 import { Modal } from "../Modal";
 import { ReviewCard } from "../reviews/ReviewCard";
+import { PeopleSearch } from "./PeopleSearch";
 
 type Props = {
   isOpen: boolean;
@@ -29,6 +30,8 @@ export function FeedModal({ isOpen, onClose }: Props) {
         <h2 className="mt-1 font-display text-2xl font-bold">O que seus amigos andam avaliando</h2>
       </header>
 
+      <PeopleSearch />
+
       {isLoading && (
         <div className="space-y-3">
           <div className="skeleton h-36 animate-shimmer rounded-2xl" />
@@ -41,8 +44,7 @@ export function FeedModal({ isOpen, onClose }: Props) {
           <Users size={34} className="mb-3 text-white/30" />
           <p className="font-display text-base font-semibold">Nada por aqui ainda</p>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/55">
-            Siga outras pessoas para ver as avaliações delas aqui. Abra um filme ou uma música, toque no nome de quem
-            avaliou e use o botão Seguir.
+            Digite o @usuário de alguém no campo acima e toque em Seguir para ver as avaliações delas aqui.
           </p>
           {user && (
             <button

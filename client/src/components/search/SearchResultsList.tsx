@@ -1,9 +1,11 @@
-import { Film, Loader2, MapPin, Music2 } from "lucide-react";
+import { ChevronRight, Film, Loader2, MapPin, Music2, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Country } from "../../types/country";
 import type { Movie } from "../../types/movie";
+import type { Person } from "../../types/profile";
 import type { SearchResults } from "../../types/search";
 import type { Track } from "../../types/track";
+import { AvatarBubble } from "../avatar/AvatarBubble";
 import { Flag } from "../Flag";
 
 type Props = {
@@ -12,6 +14,7 @@ type Props = {
   onCountryClick: (country: Country) => void;
   onMovieClick: (movie: Movie) => void;
   onTrackClick: (track: Track) => void;
+  onPersonClick: (person: Person) => void;
 };
 
 function ResultGroup({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
@@ -51,8 +54,16 @@ function ResultText({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-export function SearchResultsList({ results, pendingKey, onCountryClick, onMovieClick, onTrackClick }: Props) {
-  const hasNoResults = !results.countries.length && !results.movies.length && !results.tracks.length;
+export function SearchResultsList({
+  results,
+  pendingKey,
+  onCountryClick,
+  onMovieClick,
+  onTrackClick,
+  onPersonClick,
+}: Props) {
+  const hasNoResults =
+    !results.countries.length && !results.movies.length && !results.tracks.length && !results.people.length;
 
   if (hasNoResults) {
     return <p className="px-4 py-6 text-center text-sm text-white/50">Nada encontrado nessa galáxia.</p>;
@@ -95,6 +106,25 @@ export function SearchResultsList({ results, pendingKey, onCountryClick, onMovie
               <img src={track.coverUrl} alt="" className="h-10 w-10 rounded-md object-cover" loading="lazy" />
               <ResultText title={track.title} subtitle={track.artist} />
             </ResultButton>
+          ))}
+        </ResultGroup>
+      )}
+
+      {results.people.length > 0 && (
+        <ResultGroup title="Pessoas" icon={<Users size={12} />}>
+          {results.people.map((person) => (
+            <button
+              key={person.id}
+              onClick={() => onPersonClick(person)}
+              className="group flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-white/10"
+            >
+              <AvatarBubble avatar={person.avatar} name={person.name} />
+              <ResultText title={person.name} subtitle={`@${person.username}`} />
+              <span className="flex items-center gap-1 text-xs text-white/40 transition-colors group-hover:text-cyan-200">
+                <span className="hidden sm:inline">Ver perfil</span>
+                <ChevronRight size={14} />
+              </span>
+            </button>
           ))}
         </ResultGroup>
       )}

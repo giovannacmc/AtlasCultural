@@ -1,4 +1,4 @@
-import type { Person, PublicProfile } from "../types/profile";
+import type { Person, PersonResult, PublicProfile } from "../types/profile";
 import { deleteJson, getJson, postJson } from "./http";
 
 export function fetchProfile(username: string) {
@@ -11,6 +11,11 @@ export function followProfile(username: string) {
 
 export function unfollowProfile(username: string) {
   return deleteJson(`/profiles/${username}/follow`);
+}
+
+export function searchPeople(text: string) {
+  const query = new URLSearchParams({ q: text });
+  return getJson<PersonResult[]>(`/profiles?${query}`);
 }
 
 export function fetchFollowers(username: string) {

@@ -3,6 +3,10 @@ import type { Review, ReviewAuthor } from "./review";
 
 export type Person = ReviewAuthor;
 
+export type PersonResult = Person & {
+  isFollowing: boolean;
+};
+
 export type PublicProfile = {
   name: string;
   username: string;
