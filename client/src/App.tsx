@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 import { lazy, useState } from "react";
 import { fetchCountries } from "./api/countries";
-import { fetchReadyCountryCodes } from "./api/music";
 import { AuthModal } from "./components/auth/AuthModal";
 import { UserMenu } from "./components/auth/UserMenu";
 import { Brand } from "./components/Brand";
@@ -67,14 +66,14 @@ export default function App() {
   }
 
   async function handleSurprise() {
-    const readyCodes = await fetchReadyCountryCodes().catch((): string[] => []);
-    const readyCountries = countries.filter((country) => readyCodes.includes(country.code));
-    const options = readyCountries.length > 0 ? readyCountries : countries;
-    const randomCountry = options[Math.floor(Math.random() * options.length)];
+    const randomCountry = countries[Math.floor(Math.random() * countries.length)];
 
-    if (randomCountry) {
-      handleSearchSelect(randomCountry, "music");
+    if (!randomCountry) {
+      return;
     }
+
+    await goToSection(1);
+    setSelection({ id: Date.now(), country: randomCountry, lat: randomCountry.lat, lng: randomCountry.lng, tab: "music" });
   }
 
   return (

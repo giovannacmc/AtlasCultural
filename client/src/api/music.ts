@@ -5,10 +5,6 @@ export function fetchMusicByCountry(countryCode: string) {
   return getJson<Track[]>(`/music?country=${countryCode}`);
 }
 
-export function fetchReadyCountryCodes() {
-  return getJson<string[]>("/music/ready-countries");
-}
-
 export function fetchTrackDetails(trackId: number) {
   return getJson<TrackDetails>(`/music/tracks/${trackId}`);
 }

@@ -1,9 +1,10 @@
 import { animate } from "framer-motion";
 import { useCallback, useEffect, useRef } from "react";
+import { isLowPower } from "../lib/devicePower";
 
 const SECTION_COUNT = 2;
-const TRANSITION_DURATION = 2.4;
-const TRANSITION_EASE = [0.5, 0, 0.2, 1] as const;
+const TRANSITION_DURATION = isLowPower ? 0.9 : 2.4;
+const TRANSITION_EASE = isLowPower ? ([0.4, 0, 0.2, 1] as const) : ([0.5, 0, 0.2, 1] as const);
 const MIN_WHEEL_DELTA = 8;
 const MIN_SWIPE_DISTANCE = 40;
 const NEXT_KEYS = ["ArrowDown", "PageDown", " "];
@@ -30,19 +31,22 @@ export function useSectionNavigation() {
     const targetScroll = target * window.innerHeight;
 
     if (isMoving.current || Math.abs(window.scrollY - targetScroll) < 2) {
-      return;
+      return Promise.resolve();
     }
 
     isMoving.current = true;
     currentSection.current = target;
 
-    animate(window.scrollY, targetScroll, {
-      duration: TRANSITION_DURATION,
-      ease: TRANSITION_EASE,
-      onUpdate: (value) => window.scrollTo(0, value),
-      onComplete: () => {
-        isMoving.current = false;
-      },
+    return new Promise<void>((resolve) => {
+      animate(window.scrollY, targetScroll, {
+        duration: TRANSITION_DURATION,
+        ease: TRANSITION_EASE,
+        onUpdate: (value) => window.scrollTo(0, value),
+        onComplete: () => {
+          isMoving.current = false;
+          resolve();
+        },
+      });
     });
   }, []);
 

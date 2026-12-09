@@ -55,6 +55,14 @@ export function Hero({ onStart, onSurprise }: Props) {
   const planetY = useTransform(scrollYProgress, (progress) => Math.min(progress / 0.4, 1) * planetOffset.current);
   const planetScale = useTransform(scrollYProgress, [0, 0.4, 0.65], [1, 4, 10]);
   const planetOpacity = useTransform(scrollYProgress, [0.45, 0.62], [1, 0]);
+  const simpleLift = useTransform(scrollYProgress, [0, 0.4], [0, -40]);
+
+  const planetStyle = isLowPower
+    ? { y: simpleLift, opacity: textOpacity }
+    : { y: planetY, scale: planetScale, opacity: planetOpacity };
+  const textStyle = isLowPower
+    ? { y: simpleLift, opacity: textOpacity }
+    : { scale: textScale, opacity: textOpacity, filter: textBlur };
 
   const visible = fontsReady ? "visible" : undefined;
 
@@ -67,7 +75,7 @@ export function Hero({ onStart, onSurprise }: Props) {
         </motion.div>
 
         <div className="relative flex flex-col items-center text-center">
-          <motion.div ref={planetRef} style={{ y: planetY, scale: planetScale, opacity: planetOpacity }} className="relative z-10">
+          <motion.div ref={planetRef} style={planetStyle} className="relative z-10">
             <motion.div
               initial={{ opacity: 0, scale: 0.3, rotate: -30 }}
               animate={fontsReady ? { opacity: 1, scale: 1, rotate: 0 } : undefined}
@@ -83,7 +91,7 @@ export function Hero({ onStart, onSurprise }: Props) {
           </motion.div>
 
           <motion.div
-            style={isLowPower ? { scale: textScale, opacity: textOpacity } : { scale: textScale, opacity: textOpacity, filter: textBlur }}
+            style={textStyle}
             className="flex flex-col items-center"
           >
             <motion.p

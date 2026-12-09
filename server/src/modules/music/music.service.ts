@@ -28,7 +28,6 @@ import {
   getSavedAboutCount,
   getSavedLocalCount,
   getSavedRanking,
-  listRankedCountries,
   saveRanking,
 } from "./music.rankingStore.js";
 import type { ExternalLink, Track, TrackDetails, TrackOrigin } from "./music.types.js";
@@ -38,7 +37,6 @@ const TEN_MINUTES = 60 * 10;
 const ONE_WEEK = 60 * 60 * 24 * 7;
 const ONE_MONTH = 60 * 60 * 24 * 30;
 const TRACKS_PER_COUNTRY = 15;
-const MIN_TRACKS_FOR_SURPRISE = 5;
 const ENOUGH_ARTISTS = 30;
 const PLAYLISTS_TO_CHECK = 3;
 const MAX_PLAYLIST_SONGS_PER_ARTIST = 2;
@@ -278,8 +276,4 @@ export async function getFreshPreviewUrl(trackId: number) {
   }
 
   return deezerTrack.preview;
-}
-
-export function listCountriesReadyForSurprise() {
-  return listRankedCountries(MIN_TRACKS_FOR_SURPRISE);
 }

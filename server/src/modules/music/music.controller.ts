@@ -6,7 +6,6 @@ import {
   getFreshPreviewUrl,
   getMusicByCountry,
   getTrackDetails,
-  listCountriesReadyForSurprise,
 } from "./music.service.js";
 
 const listQuerySchema = z.object({
@@ -48,8 +47,4 @@ export async function getTrackPreviewController(request: Request, response: Resp
   const { trackId } = trackParamsSchema.parse(request.params);
   const previewUrl = await getFreshPreviewUrl(trackId);
   response.json({ previewUrl });
-}
-
-export function listReadyCountriesController(_request: Request, response: Response) {
-  response.json(listCountriesReadyForSurprise());
 }

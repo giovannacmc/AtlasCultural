@@ -44,9 +44,3 @@ export function saveRanking(countryCode: string, trackIds: number[], localCount:
     return;
   }
 }
-
-export function listRankedCountries(minimumTracks: number) {
-  return Object.entries(readRankings())
-    .filter(([, ranking]) => ranking.trackIds.length >= minimumTracks)
-    .map(([countryCode]) => countryCode);
-}

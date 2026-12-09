@@ -1,7 +1,8 @@
 import { motion, useInView, useScroll, useTransform } from "framer-motion";
-import { lazy, Suspense, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useElementSize } from "../../hooks/useElementSize";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { isLowPower } from "../../lib/devicePower";
 import type { Country } from "../../types/country";
 import type { Movie } from "../../types/movie";
 import type { PanelTab, Selection } from "../../types/selection";
@@ -10,6 +11,7 @@ import { SearchBar } from "../search/SearchBar";
 const AtlasGlobe = lazy(() => import("./AtlasGlobe"));
 
 const PANEL_WIDTH = 480;
+const GLOBE_LOAD_DELAY = 3500;
 
 type Props = {
   countries: Country[];
@@ -43,7 +45,14 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
   const isMobile = useIsMobile();
   const sectionRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
-  const shouldLoadGlobe = useInView(triggerRef, { once: true, margin: "600px 0px" });
+  const isGlobeNear = useInView(triggerRef, { once: true, margin: "0px 0px -20px 0px" });
+  const [isIntroOver, setIsIntroOver] = useState(false);
+  const shouldLoadGlobe = isGlobeNear || isIntroOver;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIsIntroOver(true), GLOBE_LOAD_DELAY);
+    return () => window.clearTimeout(timer);
+  }, []);
   const isGlobeOnScreen = useInView(sectionRef, { amount: 0.05 });
   const { ref: globeAreaRef, width, height } = useElementSize<HTMLDivElement>();
 
@@ -55,6 +64,10 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
   const globeScale = useTransform(scrollYProgress, [0.35, 1], [0.7, 1]);
   const titleY = useTransform(scrollYProgress, [0.6, 1], [30, 0]);
   const titleOpacity = useTransform(scrollYProgress, [0.7, 1], [0, 1]);
+  const simpleFade = useTransform(scrollYProgress, [0.45, 1], [0, 1]);
+
+  const contentStyle = isLowPower ? { y: pinY, opacity: simpleFade } : { y: pinY, clipPath: reveal };
+  const globeStyle = isLowPower ? undefined : { scale: globeScale };
 
   const searchOffset = selection && !isMobile ? -PANEL_WIDTH / 2 : 0;
   const hideSearch = Boolean(selection) && isMobile;
@@ -63,7 +76,7 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
     <section ref={sectionRef} className="relative h-dvh">
       <div ref={triggerRef} className="absolute -top-px h-px w-full" />
 
-      <motion.div style={{ y: pinY, clipPath: reveal }} className="absolute inset-0 overflow-hidden">
+      <motion.div style={contentStyle} className="absolute inset-0 overflow-hidden">
         <motion.div
           style={{ y: titleY, opacity: titleOpacity }}
           className="pointer-events-none absolute inset-x-0 top-20 z-10 px-6 text-center md:top-8"
@@ -77,7 +90,7 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
         <motion.div
           ref={globeAreaRef}
           data-no-swipe
-          style={{ scale: globeScale }}
+          style={globeStyle}
           className="absolute inset-0 cursor-grab active:cursor-grabbing"
         >
           {shouldLoadGlobe && width > 0 && (
@@ -104,15 +117,17 @@ export function GlobeSection({ countries, selection, visitedCountryCodes, onCoun
         </motion.div>
       </motion.div>
 
-      <motion.div
-        style={{ y: pinY, opacity: portalOpacity }}
-        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
-      >
+      {!isLowPower && (
         <motion.div
-          style={{ scale: portalScale }}
-          className="h-[30vmax] w-[30vmax] rounded-full border-2 border-cyan-200/70 shadow-[0_0_60px_rgb(103_232_249/0.6),inset_0_0_80px_rgb(167_139_250/0.55)]"
-        />
-      </motion.div>
+          style={{ y: pinY, opacity: portalOpacity }}
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+        >
+          <motion.div
+            style={{ scale: portalScale }}
+            className="h-[30vmax] w-[30vmax] rounded-full border-2 border-cyan-200/70 shadow-[0_0_60px_rgb(103_232_249/0.6),inset_0_0_80px_rgb(167_139_250/0.55)]"
+          />
+        </motion.div>
+      )}
     </section>
   );
 }
