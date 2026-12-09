@@ -14,6 +14,11 @@ function hasOwnScroll(target: EventTarget | null) {
   return target instanceof Element && Boolean(target.closest("[data-own-scroll]"));
 }
 
+function canScrollInside(target: EventTarget | null) {
+  const scrollArea = target instanceof Element ? target.closest(".overflow-y-auto") : null;
+  return scrollArea !== null && scrollArea.scrollHeight > scrollArea.clientHeight;
+}
+
 function isDialogOpen() {
   return document.querySelector("[aria-modal='true']") !== null;
 }
@@ -54,7 +59,13 @@ export function useSectionNavigation() {
     let touchStartY = 0;
 
     function handleWheel(event: WheelEvent) {
-      if (hasOwnScroll(event.target) || isDialogOpen()) {
+      if (hasOwnScroll(event.target) && canScrollInside(event.target)) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (isDialogOpen()) {
         return;
       }
 
@@ -65,6 +76,12 @@ export function useSectionNavigation() {
 
     function handleTouchStart(event: TouchEvent) {
       touchStartY = event.touches[0].clientY;
+    }
+
+    function handleTouchMove(event: TouchEvent) {
+      if (!hasOwnScroll(event.target) || !canScrollInside(event.target)) {
+        event.preventDefault();
+      }
     }
 
     function handleScroll() {
@@ -112,8 +129,9 @@ export function useSectionNavigation() {
     history.scrollRestoration = "manual";
     window.scrollTo(0, 0);
 
-    window.addEventListener("wheel", handleWheel, { passive: true });
+    window.addEventListener("wheel", handleWheel, { passive: false });
     window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
     window.addEventListener("touchend", handleTouchEnd, { passive: true });
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
@@ -122,6 +140,7 @@ export function useSectionNavigation() {
     return () => {
       window.removeEventListener("wheel", handleWheel);
       window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("touchend", handleTouchEnd);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("keydown", handleKeyDown);
