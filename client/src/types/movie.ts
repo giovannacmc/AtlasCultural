@@ -35,6 +35,7 @@ export type MovieDetails = Movie & {
   cast: CastMember[];
   trailerUrl: string | null;
   trailerYoutubeId: string | null;
+  trailerLanguage: string | null;
   originalLanguage: string;
   overviewLanguage: "pt" | "en" | null;
   ageRating: string | null;

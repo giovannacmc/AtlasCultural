@@ -28,6 +28,7 @@ export type TmdbVideo = {
   type: string;
   official: boolean;
   iso_639_1: string;
+  iso_3166_1: string;
 };
 
 export type TmdbMovieDetails = TmdbMovie & {
@@ -97,6 +98,6 @@ export async function getMovieOverviewInEnglish(movieId: number) {
 export function getMovieDetails(movieId: number) {
   return tmdbGet<TmdbMovieDetails>(`/movie/${movieId}`, {
     append_to_response: "credits,videos,watch/providers,release_dates",
-    include_video_language: "pt,en,null",
+    include_video_language: "pt-BR,pt,en,null",
   });
 }

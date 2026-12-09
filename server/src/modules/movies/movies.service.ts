@@ -22,6 +22,7 @@ const PAGES_CHECKED = [1, 2, 3, 4, 5];
 const CAST_SIZE = 6;
 const STREAMING_REGION = "BR";
 const TRAILER_LANGUAGES = ["pt", "en"];
+const TRAILER_TYPES = ["Trailer", "Teaser"];
 const ORIGIN_CHECK_BATCH = 10;
 const HOLLYWOOD = "US";
 const ANIMATION_GENRE_ID = 16;
@@ -116,15 +117,20 @@ async function keepMoviesFromCountry(candidates: TmdbMovie[], countryCode: strin
     .slice(0, MOVIES_PER_COUNTRY);
 }
 
+function orderIn(list: string[], value: string) {
+  const index = list.indexOf(value);
+  return index === -1 ? list.length : index;
+}
+
 function findTrailer(videos: TmdbVideo[]) {
-  const trailers = videos.filter((video) => video.site === "YouTube" && video.type === "Trailer");
-  const languageOrder = (video: TmdbVideo) => {
-    const index = TRAILER_LANGUAGES.indexOf(video.iso_639_1);
-    return index === -1 ? TRAILER_LANGUAGES.length : index;
-  };
+  const trailers = videos.filter((video) => video.site === "YouTube" && TRAILER_TYPES.includes(video.type));
 
   const [bestTrailer] = trailers.sort(
-    (first, second) => Number(second.official) - Number(first.official) || languageOrder(first) - languageOrder(second),
+    (first, second) =>
+      orderIn(TRAILER_LANGUAGES, first.iso_639_1) - orderIn(TRAILER_LANGUAGES, second.iso_639_1) ||
+      Number(second.iso_3166_1 === STREAMING_REGION) - Number(first.iso_3166_1 === STREAMING_REGION) ||
+      orderIn(TRAILER_TYPES, first.type) - orderIn(TRAILER_TYPES, second.type) ||
+      Number(second.official) - Number(first.official),
   );
 
   return bestTrailer ?? null;
@@ -156,6 +162,7 @@ function toMovieDetails(details: TmdbMovieDetails, englishOverview: string, rati
     cast: details.credits.cast.slice(0, CAST_SIZE).map(({ name, character }) => ({ name, character })),
     trailerUrl: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
     trailerYoutubeId: trailer?.key ?? null,
+    trailerLanguage: trailer?.iso_639_1 ?? null,
     streaming: (streamingInRegion?.flatrate ?? []).map((provider) => ({
       name: provider.provider_name,
       logoUrl: buildImageUrl(provider.logo_path, "w92") ?? "",

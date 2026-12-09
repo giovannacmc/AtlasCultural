@@ -4,7 +4,10 @@ import { fetchMovie } from "../../api/movies";
 import type { Country } from "../../types/country";
 import type { Movie } from "../../types/movie";
 import { formatAgeRating, formatCountryName, formatDate, formatLanguage, formatRuntime } from "../../utils/format";
+import type { NewDiscovery } from "../../types/discovery";
 import { KnownButton } from "../auth/KnownButton";
+import { ReviewSection } from "../reviews/ReviewSection";
+import { SaveButton } from "../reviews/SaveButton";
 import { BackButton, DetailsSection, DetailsSkeleton, InfoChips, InfoRow, PlatformButton } from "./DetailsParts";
 import { MovieRatings } from "./MovieRatings";
 import { TrailerPlayer } from "./TrailerPlayer";
@@ -16,6 +19,14 @@ type Props = {
 };
 
 export function MovieDetailsView({ movie, country, onBack }: Props) {
+  const item: NewDiscovery = {
+    kind: "movie",
+    itemId: String(movie.id),
+    countryCode: country.code,
+    title: movie.title,
+    subtitle: movie.year || null,
+    imageUrl: movie.posterUrl,
+  };
   const image = movie.backdropUrl ?? movie.posterUrl;
   const { data: details, isLoading } = useQuery({
     queryKey: ["movie", movie.id],
@@ -27,7 +38,13 @@ export function MovieDetailsView({ movie, country, onBack }: Props) {
     <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}>
       <BackButton label="Voltar para os filmes" onClick={onBack} />
 
-      <TrailerPlayer key={movie.id} youtubeId={details?.trailerYoutubeId ?? null} imageUrl={image} title={movie.title} />
+      <TrailerPlayer
+        key={movie.id}
+        youtubeId={details?.trailerYoutubeId ?? null}
+        language={details?.trailerLanguage ?? null}
+        imageUrl={image}
+        title={movie.title}
+      />
 
       <h3 className="mt-4 font-display text-xl font-bold leading-tight">{movie.title}</h3>
 
@@ -56,17 +73,9 @@ export function MovieDetailsView({ movie, country, onBack }: Props) {
         )}
       </section>
 
-      <div className="mt-5">
-        <KnownButton
-          discovery={{
-            kind: "movie",
-            itemId: String(movie.id),
-            countryCode: country.code,
-            title: movie.title,
-            subtitle: movie.year || null,
-            imageUrl: movie.posterUrl,
-          }}
-        />
+      <div className="mt-5 flex flex-wrap gap-2">
+        <KnownButton discovery={item} />
+        <SaveButton item={item} />
       </div>
 
       {isLoading && <DetailsSkeleton />}
@@ -121,6 +130,8 @@ export function MovieDetailsView({ movie, country, onBack }: Props) {
           </DetailsSection>
         </>
       )}
+
+      <ReviewSection item={item} />
     </motion.div>
   );
 }
