@@ -28,6 +28,7 @@ const AvatarCreator = lazy(() =>
 const PassportModal = lazy(() =>
   import("./components/passport/PassportModal").then((module) => ({ default: module.PassportModal })),
 );
+const FeedModal = lazy(() => import("./components/feed/FeedModal").then((module) => ({ default: module.FeedModal })));
 const ProfileModal = lazy(() =>
   import("./components/profile/ProfileModal").then((module) => ({ default: module.ProfileModal })),
 );
@@ -41,6 +42,7 @@ export default function App() {
   const [isPassportOpen, setIsPassportOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isFeedOpen, setIsFeedOpen] = useState(false);
   const { visitedCountryCodes } = useDiscoveries();
   const { isAvatarEditorOpen } = useAuth();
   const { username: profileUsername } = useProfile();
@@ -84,6 +86,7 @@ export default function App() {
         isHidden={Boolean(selection)}
         onOpenPassport={() => setIsPassportOpen(true)}
         onOpenAdmin={() => setIsAdminOpen(true)}
+        onOpenFeed={() => setIsFeedOpen(true)}
       />
 
       <main>
@@ -116,6 +119,9 @@ export default function App() {
       </LazyMount>
       <LazyMount when={isAdminOpen}>
         <AdminModal isOpen={isAdminOpen} onClose={() => setIsAdminOpen(false)} />
+      </LazyMount>
+      <LazyMount when={isFeedOpen}>
+        <FeedModal isOpen={isFeedOpen} onClose={() => setIsFeedOpen(false)} />
       </LazyMount>
       <LazyMount when={Boolean(profileUsername)}>
         <ProfileModal />

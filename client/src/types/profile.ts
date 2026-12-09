@@ -1,5 +1,7 @@
 import type { Passport } from "./discovery";
-import type { Review } from "./review";
+import type { Review, ReviewAuthor } from "./review";
+
+export type Person = ReviewAuthor;
 
 export type PublicProfile = {
   name: string;
@@ -7,6 +9,10 @@ export type PublicProfile = {
   avatar: unknown;
   createdAt: string;
   totalReviews: number;
+  followersCount: number;
+  followingCount: number;
+  isFollowing: boolean;
+  isMe: boolean;
   passport: Passport;
   reviews: Review[];
 };

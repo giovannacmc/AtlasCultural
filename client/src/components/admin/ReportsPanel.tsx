@@ -35,7 +35,7 @@ function ReportItem({ report }: { report: ReviewReport }) {
         <Icon size={12} className="shrink-0" />
         <span className="truncate">{report.review.title}</span>
       </p>
-      <ReviewCard review={{ ...report.review, hasSpoilers: false }} isMine />
+      <ReviewCard review={{ ...report.review, hasSpoilers: false }} isMine showLikes={false} />
       <div className="mt-2.5 flex justify-end gap-2">
         <button
           onClick={() => keep.mutate()}

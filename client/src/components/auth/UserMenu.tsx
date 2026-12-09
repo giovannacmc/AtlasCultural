@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, LayoutDashboard, LogOut, Shirt, UserRound } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogOut, Shirt, UserRound, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { AvatarFigure } from "../avatar/AvatarFigure";
@@ -9,9 +9,10 @@ type Props = {
   isHidden: boolean;
   onOpenPassport: () => void;
   onOpenAdmin: () => void;
+  onOpenFeed: () => void;
 };
 
-export function UserMenu({ isHidden, onOpenPassport, onOpenAdmin }: Props) {
+export function UserMenu({ isHidden, onOpenPassport, onOpenAdmin, onOpenFeed }: Props) {
   const { user, openAuth, logout, openAvatarEditor } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -90,6 +91,16 @@ export function UserMenu({ isHidden, onOpenPassport, onOpenAdmin }: Props) {
             >
               <BookOpen size={16} className="text-amber-200" />
               Meu passaporte
+            </button>
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                onOpenFeed();
+              }}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-white/10"
+            >
+              <Users size={16} className="text-violet-200" />
+              Amigos
             </button>
             <button
               onClick={() => {

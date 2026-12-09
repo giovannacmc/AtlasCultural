@@ -13,6 +13,36 @@ function hasOwnScroll(target: EventTarget | null) {
   return target instanceof Element && Boolean(target.closest("[data-own-scroll]"));
 }
 
+function isDialogOpen() {
+  return document.querySelector("[aria-modal='true']") !== null;
+}
+
+function canScrollInside(target: EventTarget | null, direction: number) {
+  let element = target instanceof Element ? target : null;
+
+  while (element) {
+    const { overflowY } = window.getComputedStyle(element);
+    const isScrollable = (overflowY === "auto" || overflowY === "scroll") && element.scrollHeight > element.clientHeight;
+
+    if (isScrollable) {
+      const canGoDown = element.scrollTop + element.clientHeight < element.scrollHeight - 1;
+      const canGoUp = element.scrollTop > 0;
+
+      if ((direction > 0 && canGoDown) || (direction < 0 && canGoUp)) {
+        return true;
+      }
+    }
+
+    if (element.hasAttribute("data-own-scroll")) {
+      return false;
+    }
+
+    element = element.parentElement;
+  }
+
+  return false;
+}
+
 function isTyping(target: EventTarget | null) {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 }
@@ -44,13 +74,21 @@ export function useSectionNavigation() {
 
   useEffect(() => {
     let touchStartY = 0;
+    let touchLastY = 0;
 
     function handleWheel(event: WheelEvent) {
       if (hasOwnScroll(event.target)) {
+        if (!canScrollInside(event.target, event.deltaY)) {
+          event.preventDefault();
+        }
         return;
       }
 
       event.preventDefault();
+
+      if (isDialogOpen()) {
+        return;
+      }
 
       if (Math.abs(event.deltaY) >= MIN_WHEEL_DELTA) {
         goToSection(currentSection.current + Math.sign(event.deltaY));
@@ -59,16 +97,29 @@ export function useSectionNavigation() {
 
     function handleTouchStart(event: TouchEvent) {
       touchStartY = event.touches[0].clientY;
+      touchLastY = touchStartY;
     }
 
     function handleTouchMove(event: TouchEvent) {
-      if (!hasOwnScroll(event.target)) {
+      const currentY = event.touches[0].clientY;
+      const direction = touchLastY - currentY;
+      touchLastY = currentY;
+
+      if (hasOwnScroll(event.target) && direction === 0) {
+        return;
+      }
+
+      if (!hasOwnScroll(event.target) || !canScrollInside(event.target, direction)) {
         event.preventDefault();
       }
     }
 
     function handleTouchEnd(event: TouchEvent) {
-      if (hasOwnScroll(event.target) || (event.target instanceof Element && event.target.closest("[data-no-swipe]"))) {
+      if (
+        isDialogOpen() ||
+        hasOwnScroll(event.target) ||
+        (event.target instanceof Element && event.target.closest("[data-no-swipe]"))
+      ) {
         return;
       }
 
@@ -80,7 +131,7 @@ export function useSectionNavigation() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (isTyping(event.target) || hasOwnScroll(event.target)) {
+      if (isTyping(event.target) || hasOwnScroll(event.target) || isDialogOpen()) {
         return;
       }
 

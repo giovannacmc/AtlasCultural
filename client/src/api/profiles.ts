@@ -1,6 +1,22 @@
-import type { PublicProfile } from "../types/profile";
-import { getJson } from "./http";
+import type { Person, PublicProfile } from "../types/profile";
+import { deleteJson, getJson, postJson } from "./http";
 
 export function fetchProfile(username: string) {
   return getJson<PublicProfile>(`/profiles/${username}`);
+}
+
+export function followProfile(username: string) {
+  return postJson<void>(`/profiles/${username}/follow`);
+}
+
+export function unfollowProfile(username: string) {
+  return deleteJson(`/profiles/${username}/follow`);
+}
+
+export function fetchFollowers(username: string) {
+  return getJson<Person[]>(`/profiles/${username}/followers`);
+}
+
+export function fetchFollowing(username: string) {
+  return getJson<Person[]>(`/profiles/${username}/following`);
 }

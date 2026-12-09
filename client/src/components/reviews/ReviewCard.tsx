@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Flag } from "lucide-react";
+import { Film, Flag, Music2 } from "lucide-react";
 import { useState } from "react";
 import { reportReview } from "../../api/reviews";
 import { useAuth } from "../../contexts/AuthContext";
@@ -7,6 +7,8 @@ import { useProfile } from "../../contexts/ProfileContext";
 import type { ReportReason, Review } from "../../types/review";
 import { formatShortDate } from "../../utils/format";
 import { AvatarBubble } from "../avatar/AvatarBubble";
+import { Flag as CountryFlag } from "../Flag";
+import { LikeButton } from "./LikeButton";
 import { StarRating } from "./StarRating";
 
 const REPORT_REASONS: { value: ReportReason; label: string }[] = [
@@ -19,7 +21,31 @@ const REPORT_REASONS: { value: ReportReason; label: string }[] = [
 type Props = {
   review: Review;
   isMine?: boolean;
+  showItem?: boolean;
+  showLikes?: boolean;
 };
+
+function ItemHeader({ review }: { review: Review }) {
+  const Icon = review.kind === "song" ? Music2 : Film;
+
+  return (
+    <div className="mb-3 flex items-center gap-3 border-b border-white/10 pb-3">
+      <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-white/5">
+        {review.imageUrl && <img src={review.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
+      </div>
+      <div className="min-w-0">
+        <p className="flex items-center gap-1.5 text-sm font-semibold">
+          <Icon size={13} className="shrink-0 text-white/40" />
+          <span className="truncate">{review.title}</span>
+        </p>
+        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/45">
+          <CountryFlag code={review.countryCode} className="shrink-0 text-[11px]" />
+          <span className="truncate">{review.subtitle}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function ReportMenu({ reviewId }: { reviewId: string }) {
   const { user, openAuth } = useAuth();
@@ -89,13 +115,14 @@ function ReportMenu({ reviewId }: { reviewId: string }) {
   );
 }
 
-export function ReviewCard({ review, isMine = false }: Props) {
+export function ReviewCard({ review, isMine = false, showItem = false, showLikes = true }: Props) {
   const { openProfile } = useProfile();
   const [isSpoilerVisible, setIsSpoilerVisible] = useState(false);
   const isHidden = review.hasSpoilers && !isSpoilerVisible && !isMine;
 
   return (
     <article className="rounded-2xl bg-white/5 p-3.5 ring-1 ring-white/10">
+      {showItem && <ItemHeader review={review} />}
       <header className="flex items-center gap-2.5">
         <button
           onClick={() => openProfile(review.author.username)}
@@ -133,6 +160,12 @@ export function ReviewCard({ review, isMine = false }: Props) {
             <p className="whitespace-pre-line text-sm leading-relaxed text-white/80">{review.text}</p>
           )}
         </div>
+      )}
+
+      {showLikes && (
+        <footer className="mt-2 flex justify-end">
+          <LikeButton review={review} isMine={isMine} />
+        </footer>
       )}
     </article>
   );

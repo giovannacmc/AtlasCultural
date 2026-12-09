@@ -23,6 +23,8 @@ export type Review = {
   createdAt: string;
   updatedAt: string;
   author: ReviewAuthor;
+  likesCount: number;
+  likedByMe: boolean;
 };
 
 export type ItemReviews = {

@@ -11,9 +11,14 @@ const KIND_TO_DATABASE: Record<DiscoveryKindInput, DiscoveryKind> = {
 };
 
 const RECENT_REVIEWS_LIMIT = 30;
+const FEED_LIMIT = 50;
 const HALF_STARS_PER_STAR = 2;
 
-type ReviewWithAuthor = Review & { user: { id: string; name: string; username: string; avatar: unknown } };
+type ReviewWithAuthor = Review & {
+  user: { id: string; name: string; username: string; avatar: unknown };
+  _count?: { likes: number };
+  likes?: { userId: string }[];
+};
 
 function toStars(halfStars: number | null) {
   return halfStars === null ? null : halfStars / HALF_STARS_PER_STAR;
@@ -34,10 +39,20 @@ function toPublicReview(review: ReviewWithAuthor) {
     createdAt: review.createdAt,
     updatedAt: review.updatedAt,
     author: { id: review.user.id, name: review.user.name, username: review.user.username, avatar: review.user.avatar },
+    likesCount: review._count?.likes ?? 0,
+    likedByMe: (review.likes?.length ?? 0) > 0,
   };
 }
 
 const AUTHOR = { user: { select: { id: true, name: true, username: true, avatar: true } } } as const;
+
+export function reviewDetails(viewerId: string | undefined) {
+  return {
+    ...AUTHOR,
+    _count: { select: { likes: true } },
+    likes: { where: { userId: viewerId ?? "" }, select: { userId: true } },
+  } as const;
+}
 
 export async function getItemReviews(kind: DiscoveryKindInput, itemId: string, viewerId: string | undefined) {
   const where = { kind: KIND_TO_DATABASE[kind], itemId };
@@ -48,10 +63,10 @@ export async function getItemReviews(kind: DiscoveryKindInput, itemId: string, v
       where: { ...where, ...(viewerId ? { userId: { not: viewerId } } : {}) },
       orderBy: { createdAt: "desc" },
       take: RECENT_REVIEWS_LIMIT,
-      include: AUTHOR,
+      include: reviewDetails(viewerId),
     }),
     viewerId
-      ? prisma.review.findUnique({ where: { userId_kind_itemId: { userId: viewerId, ...where } }, include: AUTHOR })
+      ? prisma.review.findUnique({ where: { userId_kind_itemId: { userId: viewerId, ...where } }, include: reviewDetails(viewerId) })
       : null,
   ]);
 
@@ -84,7 +99,7 @@ export async function saveReview(userId: string, kind: DiscoveryKindInput, itemI
     where: { userId_kind_itemId: { userId, kind: KIND_TO_DATABASE[kind], itemId } },
     update: { ...item, ...content },
     create: { userId, kind: KIND_TO_DATABASE[kind], itemId, ...item, ...content },
-    include: AUTHOR,
+    include: reviewDetails(userId),
   });
 
   return toPublicReview(review);
@@ -94,12 +109,12 @@ export async function deleteReview(userId: string, kind: DiscoveryKindInput, ite
   await prisma.review.deleteMany({ where: { userId, kind: KIND_TO_DATABASE[kind], itemId } });
 }
 
-export async function listUserReviews(userId: string, limit?: number) {
+export async function listUserReviews(userId: string, viewerId: string | undefined, limit?: number) {
   const reviews = await prisma.review.findMany({
     where: { userId },
     orderBy: { updatedAt: "desc" },
     take: limit,
-    include: AUTHOR,
+    include: reviewDetails(viewerId),
   });
 
   return reviews.map(toPublicReview);
@@ -137,6 +152,39 @@ export async function listOpenReports() {
     reporterName: report.reporter.name,
     review: toPublicReview(report.review),
   }));
+}
+
+export async function likeReview(userId: string, reviewId: string) {
+  const review = await prisma.review.findUnique({ where: { id: reviewId }, select: { userId: true } });
+
+  if (!review) {
+    throw new AppError("Essa avaliação não existe mais", 404);
+  }
+
+  if (review.userId === userId) {
+    throw new AppError("Você não pode curtir a sua própria avaliação", 400);
+  }
+
+  await prisma.reviewLike.upsert({
+    where: { userId_reviewId: { userId, reviewId } },
+    update: {},
+    create: { userId, reviewId },
+  });
+}
+
+export async function unlikeReview(userId: string, reviewId: string) {
+  await prisma.reviewLike.deleteMany({ where: { userId, reviewId } });
+}
+
+export async function getFeed(viewerId: string) {
+  const reviews = await prisma.review.findMany({
+    where: { user: { followers: { some: { followerId: viewerId } } } },
+    orderBy: { updatedAt: "desc" },
+    take: FEED_LIMIT,
+    include: reviewDetails(viewerId),
+  });
+
+  return reviews.map(toPublicReview);
 }
 
 export async function dismissReport(reportId: string) {

@@ -39,6 +39,7 @@ export function PrivacyModal({ isOpen, onClose }: Props) {
           <li>as músicas e os filmes que você marca como conhecidos, com o país e a data, para montar seu passaporte;</li>
           <li>as notas e os textos das suas avaliações e a sua lista de Quero ver e Quero ouvir;</li>
           <li>as denúncias que você envia sobre avaliações de outras pessoas;</li>
+          <li>quem você segue e as avaliações que você curte;</li>
           <li>a data do seu último acesso, para estatísticas gerais de uso.</li>
         </ul>
         <p>Quem só navega pelo globo, sem conta, não tem nenhum dado pessoal guardado.</p>
@@ -47,7 +48,7 @@ export function PrivacyModal({ isOpen, onClose }: Props) {
       <Topic title="O que fica público">
         <p>
           Toda conta tem um perfil público, aberto para qualquer pessoa, com seu nome, seu nome de usuário, o seu
-          monstrinho, os carimbos do passaporte e as últimas avaliações. Suas avaliações (nota, texto e data) também
+          monstrinho, os carimbos do passaporte, as últimas avaliações e a lista de quem você segue e de quem segue você. Suas avaliações (nota, texto e data) também
           aparecem na página da música ou do filme. Seu e-mail, sua data de nascimento e sua lista de Quero ver e Quero ouvir não
           aparecem para ninguém. Avaliações denunciadas podem ser revistas e removidas pela administração do site.
         </p>
