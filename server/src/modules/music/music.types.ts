@@ -1,5 +1,8 @@
+export type TrackOrigin = "local" | "about";
+
 export type Track = {
   id: number;
+  origin: TrackOrigin;
   title: string;
   artist: string;
   artistId: number;

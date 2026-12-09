@@ -6,6 +6,8 @@ const WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql";
 const TIMEOUT_IN_MS = 45000;
 const PEOPLE_LIMIT = 80;
 const GROUPS_LIMIT = 30;
+const PEOPLE_WITHOUT_DEEZER_LIMIT = 40;
+const MIN_LINKS_WITHOUT_DEEZER = 3;
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_IN_MS = 1500;
 
@@ -67,6 +69,11 @@ export async function findCountryId(countryCode: string) {
   return countryUrl?.split("/").pop();
 }
 
+export type WikidataArtistName = {
+  name: string;
+  links: number;
+};
+
 export type WikidataArtist = {
   deezerId: number;
   name: string;
@@ -105,6 +112,57 @@ function buildGroupsQuery(countryId: string) {
     ORDER BY DESC(?links)
     LIMIT ${GROUPS_LIMIT}
   `;
+}
+
+function buildPeopleWithoutDeezerQuery(countryId: string) {
+  return `
+    SELECT DISTINCT ?artistLabel ?links WHERE {
+      VALUES ?occupation { ${MUSIC_OCCUPATIONS.join(" ")} }
+      ?artist wdt:P106 ?occupation ;
+              wdt:P27 wd:${countryId} ;
+              wikibase:sitelinks ?links .
+      FILTER NOT EXISTS { ?artist wdt:P2722 ?deezerId }
+      FILTER(?links >= ${MIN_LINKS_WITHOUT_DEEZER})
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
+    }
+    ORDER BY DESC(?links)
+    LIMIT ${PEOPLE_WITHOUT_DEEZER_LIMIT}
+  `;
+}
+
+function buildBornInQuery(countryId: string) {
+  return `
+    SELECT DISTINCT ?deezerId ?artistLabel ?links WHERE {
+      VALUES ?occupation { ${MUSIC_OCCUPATIONS.join(" ")} }
+      ?artist wdt:P106 ?occupation ;
+              wdt:P19/wdt:P131* wd:${countryId} ;
+              wdt:P2722 ?deezerId ;
+              wikibase:sitelinks ?links .
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
+    }
+    ORDER BY DESC(?links)
+    LIMIT ${PEOPLE_LIMIT}
+  `;
+}
+
+export async function findMusicArtistsBornIn(countryId: string): Promise<WikidataArtist[]> {
+  const response = await runQuery<{ deezerId: SparqlValue; artistLabel: SparqlValue; links: SparqlValue }>(
+    buildBornInQuery(countryId),
+  );
+
+  return response.results.bindings
+    .map((row) => ({ deezerId: Number(row.deezerId.value), name: row.artistLabel.value, links: Number(row.links.value) }))
+    .filter((artist) => Number.isInteger(artist.deezerId));
+}
+
+export async function findMusicArtistsWithoutDeezer(countryId: string): Promise<WikidataArtistName[]> {
+  const response = await runQuery<{ artistLabel: SparqlValue; links: SparqlValue }>(
+    buildPeopleWithoutDeezerQuery(countryId),
+  );
+
+  return response.results.bindings
+    .map((row) => ({ name: row.artistLabel.value, links: Number(row.links.value) }))
+    .filter((artist) => !/^Qd+$/.test(artist.name));
 }
 
 export async function findMusicArtists(countryId: string): Promise<WikidataArtist[]> {

@@ -46,6 +46,11 @@ function MovieCard({ movie, position, onClick }: { movie: Movie; position: numbe
       )}
       <span className="absolute inset-0 bg-gradient-to-t from-space-950/90 via-transparent to-transparent" />
       <span className="absolute bottom-1 left-2 font-display text-3xl font-black leading-none text-white/90">{position}</span>
+      {movie.origin && ORIGIN_LABELS[movie.origin] && (
+        <span className="absolute left-2 top-2 rounded-full bg-violet-500/80 px-2 py-0.5 text-[10px] font-semibold text-white">
+          {ORIGIN_LABELS[movie.origin]}
+        </span>
+      )}
       {movie.ratings?.imdb && (
         <span
           className="absolute right-2 top-2 inline-flex items-baseline gap-1 rounded-full bg-space-950/80 px-2 py-0.5 text-[11px] font-semibold text-amber-200"
@@ -57,6 +62,21 @@ function MovieCard({ movie, position, onClick }: { movie: Movie; position: numbe
       )}
     </motion.button>
   );
+}
+
+const ORIGIN_LABELS: Record<string, string> = {
+  about: "Sobre o país",
+  region: "Da região",
+};
+
+function movieSubtitle(movies: Movie[], countryName: string) {
+  const usedFallback = movies.some((movie) => movie.origin && movie.origin !== "local");
+
+  if (!usedFallback) {
+    return "Produzidos no país e falados no idioma local, ordenados pelo número de avaliações no TMDB";
+  }
+
+  return `${countryName} tem poucos filmes próprios no TMDB, então completamos a lista com coproduções, filmes sobre o país e, se ainda faltar, filmes famosos da região`;
 }
 
 export function MovieGrid({ country, initialMovie }: Props) {
@@ -87,7 +107,7 @@ export function MovieGrid({ country, initialMovie }: Props) {
       <motion.div key="grid" exit={{ opacity: 0 }}>
         <SectionTitle
           title={`Os ${movies.length} filmes mais famosos`}
-          subtitle="Produzidos no país e falados no idioma local, ordenados pelo número de avaliações no TMDB"
+          subtitle={movieSubtitle(movies, country.name)}
         />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {movies.map((movie, index) => (

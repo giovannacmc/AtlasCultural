@@ -2,6 +2,7 @@ import { AppError } from "../errors/AppError.js";
 import { cleanSongTitle } from "../lib/cleanSongTitle.js";
 import { createRateLimiter } from "../lib/createRateLimiter.js";
 import { fetchJson } from "../lib/fetchJson.js";
+import { normalizeText } from "../lib/normalizeText.js";
 import { wait } from "../lib/wait.js";
 
 const DEEZER_API_URL = "https://api.deezer.com";
@@ -98,6 +99,34 @@ export async function findArtistTrack(artistId: number, artistName: string, titl
   const artistTracks = tracks.filter((track) => track.artist.id === artistId && Boolean(track.preview));
   const studioTracks = artistTracks.filter((track) => !isLiveOrRemix(track.title));
   return mostPopular(studioTracks.length > 0 ? studioTracks : artistTracks);
+}
+
+type DeezerArtist = {
+  id: number;
+  name: string;
+  nb_fan: number;
+};
+
+export async function findArtistByName(name: string) {
+  const query = new URLSearchParams({ q: name, limit: "5" });
+  const artists = await deezerGetList<DeezerArtist>(`/search/artist?${query}`);
+  const sameName = artists.filter((artist) => normalizeText(artist.name) === normalizeText(name));
+  return sameName.sort((first, second) => second.nb_fan - first.nb_fan)[0] ?? null;
+}
+
+type DeezerPlaylist = {
+  id: number;
+  nb_tracks: number;
+};
+
+export async function findPlaylistTracks(text: string, playlistsToCheck: number) {
+  const query = new URLSearchParams({ q: text, limit: String(playlistsToCheck) });
+  const playlists = await deezerGetList<DeezerPlaylist>(`/search/playlist?${query}`);
+  const lists = await Promise.all(
+    playlists.map((playlist) => deezerGetList<DeezerTrack>(`/playlist/${playlist.id}/tracks?limit=50`).catch(() => [])),
+  );
+
+  return lists.flat().filter((track) => Boolean(track.preview) && !isLiveOrRemix(track.title));
 }
 
 export function searchTracks(text: string, limit: number) {

@@ -1,5 +1,8 @@
+export type MovieOrigin = "local" | "country" | "about" | "region";
+
 export type Movie = {
   id: number;
+  origin: MovieOrigin;
   title: string;
   originalTitle: string;
   overview: string;

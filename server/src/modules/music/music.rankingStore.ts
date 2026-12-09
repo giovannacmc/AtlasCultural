@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 type SavedRanking = {
   trackIds: number[];
+  localCount?: number;
   updatedAt: string;
 };
 
@@ -21,12 +22,22 @@ export function getSavedRanking(countryCode: string) {
   return readRankings()[countryCode]?.trackIds ?? null;
 }
 
-export function saveRanking(countryCode: string, trackIds: number[]) {
+export function getSavedLocalCount(countryCode: string) {
+  const ranking = readRankings()[countryCode];
+  return ranking ? (ranking.localCount ?? ranking.trackIds.length) : 0;
+}
+
+export function saveRanking(countryCode: string, trackIds: number[], localCount: number) {
   const rankings = readRankings();
-  rankings[countryCode] = { trackIds, updatedAt: new Date().toISOString().slice(0, 10) };
+  rankings[countryCode] = { trackIds, localCount, updatedAt: new Date().toISOString().slice(0, 10) };
 
   const sortedRankings = Object.fromEntries(Object.entries(rankings).sort(([first], [second]) => first.localeCompare(second)));
-  writeFileSync(RANKINGS_FILE, `${JSON.stringify(sortedRankings, null, 2)}\n`);
+
+  try {
+    writeFileSync(RANKINGS_FILE, `${JSON.stringify(sortedRankings, null, 2)}\n`);
+  } catch {
+    return;
+  }
 }
 
 export function listRankedCountries(minimumTracks: number) {

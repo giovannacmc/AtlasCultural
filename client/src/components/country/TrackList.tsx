@@ -60,7 +60,14 @@ function TrackRow({ track, position, onOpen }: TrackRowProps) {
       <button onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-left">
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-sm font-medium ${isCurrent ? "text-cyan-200" : ""}`}>{track.title}</span>
-          <span className="block truncate text-xs text-white/50">{track.artist}</span>
+          <span className="flex items-center gap-1.5 text-xs text-white/50">
+            <span className="truncate">{track.artist}</span>
+            {track.origin === "about" && (
+              <span className="shrink-0 rounded-full bg-violet-500/25 px-1.5 py-px text-[10px] font-semibold text-violet-100">
+                Ouvida no país
+              </span>
+            )}
+          </span>
         </span>
         <ChevronRight size={16} className="shrink-0 text-white/30 transition-transform group-hover:translate-x-1 group-hover:text-white/70" />
       </button>
@@ -95,7 +102,11 @@ export function TrackList({ country }: { country: Country }) {
     <div>
       <SectionTitle
         title={`As ${tracks.length} músicas mais famosas`}
-        subtitle="De artistas do país, cantadas no idioma local. Toque em uma para ver os detalhes"
+        subtitle={
+          tracks.some((track) => track.origin === "about")
+            ? `Primeiro, artistas de ${country.name}. Como achamos poucos, completamos com músicas de playlists do país no Deezer`
+            : "De artistas do país, cantadas no idioma local. Toque em uma para ver os detalhes"
+        }
       />
       <ol className="space-y-1">
         {tracks.map((track, index) => (

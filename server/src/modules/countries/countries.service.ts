@@ -66,6 +66,14 @@ export function listCountries() {
   return allCountries;
 }
 
+export function listNeighbors(code: string) {
+  const country = findCountryByCode(code);
+  const sameArea = (other: Country) =>
+    country.subregion ? other.subregion === country.subregion : other.region === country.region;
+
+  return allCountries.filter((other) => other.code !== country.code && sameArea(other));
+}
+
 export function findCountryByCode(code: string) {
   const country = allCountries.find((item) => item.code === code.toUpperCase());
 

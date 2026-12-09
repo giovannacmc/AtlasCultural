@@ -1,5 +1,7 @@
 import {
   discoverMoviesByCountry,
+  discoverMoviesByKeyword,
+  findKeywordId,
   getMovieDetails,
   getMovieOverviewInEnglish,
   getMovieBasics,
@@ -9,10 +11,11 @@ import {
   type TmdbVideo,
 } from "../../integrations/tmdb.js";
 import { cache } from "../../lib/cache.js";
+import { withFallback } from "../../lib/withFallback.js";
 import { toTwoLetterCodes } from "../../lib/languages.js";
-import { findCountryByCode, findCountryLanguages } from "../countries/countries.service.js";
+import { findCountryByCode, findCountryLanguages, listNeighbors } from "../countries/countries.service.js";
 import { getMovieRatings } from "./movies.ratings.js";
-import type { Movie, MovieDetails, MovieRatings } from "./movies.types.js";
+import type { Movie, MovieDetails, MovieOrigin, MovieRatings } from "./movies.types.js";
 
 const TMDB_IMAGE_URL = "https://image.tmdb.org/t/p";
 const TWELVE_HOURS = 60 * 60 * 12;
@@ -27,6 +30,7 @@ const ORIGIN_CHECK_BATCH = 10;
 const HOLLYWOOD = "US";
 const ANIMATION_GENRE_ID = 16;
 const MAX_ANIMATIONS = 5;
+const MIN_VOTES_FOR_ABOUT = 0;
 
 type CountryMovie = {
   movie: TmdbMovie;
@@ -34,13 +38,20 @@ type CountryMovie = {
   position: number;
 };
 
+type PickedMovie = {
+  movie: TmdbMovie;
+  imdbId: string | null;
+  origin: MovieOrigin;
+};
+
 function buildImageUrl(path: string | null, size: string) {
   return path ? `${TMDB_IMAGE_URL}/${size}${path}` : null;
 }
 
-function toMovie(tmdbMovie: TmdbMovie, ratings: MovieRatings | null = null): Movie {
+function toMovie(tmdbMovie: TmdbMovie, ratings: MovieRatings | null = null, origin: MovieOrigin = "local"): Movie {
   return {
     id: tmdbMovie.id,
+    origin,
     title: tmdbMovie.title,
     originalTitle: tmdbMovie.original_title,
     overview: tmdbMovie.overview,
@@ -57,31 +68,97 @@ export function getMoviesByCountry(countryCode: string) {
   return cache.remember(`movies:country:${country.code}`, TWELVE_HOURS, async () => {
     const languages = toTwoLetterCodes(findCountryLanguages(country.code));
     const pages = await Promise.all(PAGES_CHECKED.map((page) => discoverMoviesByCountry(country.code, page)));
+    const discovered = pages.flat();
+    const inLocalLanguage = discovered.filter(
+      (movie) => languages.length === 0 || languages.includes(movie.original_language),
+    );
 
-    const candidates = pages
-      .flat()
-      .filter((movie) => languages.length === 0 || languages.includes(movie.original_language));
+    const picked: PickedMovie[] = [];
+    const addMovies = (movies: { movie: TmdbMovie; imdbId: string | null }[], origin: MovieOrigin) => {
+      for (const { movie, imdbId } of movies) {
+        if (picked.length < MOVIES_PER_COUNTRY && !picked.some((item) => item.movie.id === movie.id)) {
+          picked.push({ movie, imdbId, origin });
+        }
+      }
+    };
 
-    const movies = await keepMoviesFromCountry(candidates, country.code);
-    const ratings = await Promise.all(movies.map(({ imdbId }) => getMovieRatings(imdbId)));
-    return movies.map(({ movie }, index) => toMovie(movie, ratings[index]));
+    addMovies(await keepMoviesFromCountry(inLocalLanguage, country.code, false), "local");
+
+    if (picked.length < MOVIES_PER_COUNTRY) {
+      const others = discovered.filter((movie) => !picked.some((item) => item.movie.id === movie.id));
+      addMovies(await keepMoviesFromCountry(others, country.code, true), "country");
+    }
+
+    if (picked.length < MOVIES_PER_COUNTRY) {
+      addMovies(await findMoviesAboutCountry(country.englishName), "about");
+    }
+
+    if (picked.length < MOVIES_PER_COUNTRY) {
+      addMovies(await findMoviesFromRegion(country.code), "region");
+    }
+
+    const ratings = await Promise.all(picked.map(({ imdbId }) => getMovieRatings(imdbId)));
+    return picked.map(({ movie, origin }, index) => toMovie(movie, ratings[index], origin));
   });
 }
 
-function belongsToCountry(originCountries: string[], countryCode: string) {
+async function findMoviesAboutCountry(englishName: string) {
+  const keywordId = await withFallback(() => findKeywordId(englishName), null);
+  const [byKeyword, byTitle] = await Promise.all([
+    keywordId ? withFallback(() => discoverMoviesByKeyword(keywordId), []) : [],
+    withFallback(() => searchMovies(englishName), []),
+  ]);
+
+  const movies = [...byKeyword, ...byTitle.sort((first, second) => second.vote_count - first.vote_count)].filter(
+    (movie) => Boolean(movie.poster_path) && movie.vote_count >= MIN_VOTES_FOR_ABOUT,
+  );
+
+  const basics = await Promise.all(
+    movies.slice(0, MOVIES_PER_COUNTRY * 2).map((movie) =>
+      cache.remember(`movies:basics:${movie.id}`, ONE_DAY, () => getMovieBasics(movie.id)),
+    ),
+  );
+
+  return basics.map((basic, index) => ({ movie: movies[index], imdbId: basic.imdbId }));
+}
+
+async function findMoviesFromRegion(countryCode: string) {
+  const neighbors = listNeighbors(countryCode).filter((neighbor) => neighbor.code !== HOLLYWOOD);
+  const pages = await Promise.all(
+    neighbors.map((neighbor) =>
+      cache.remember(`movies:discover:${neighbor.code}`, TWELVE_HOURS, () =>
+        withFallback(() => discoverMoviesByCountry(neighbor.code, 1), []),
+      ),
+    ),
+  );
+
+  const movies = pages
+    .flat()
+    .filter((movie) => Boolean(movie.poster_path))
+    .sort((first, second) => second.vote_count - first.vote_count)
+    .slice(0, MOVIES_PER_COUNTRY);
+
+  const basics = await Promise.all(
+    movies.map((movie) => cache.remember(`movies:basics:${movie.id}`, ONE_DAY, () => getMovieBasics(movie.id))),
+  );
+
+  return basics.map((basic, index) => ({ movie: movies[index], imdbId: basic.imdbId }));
+}
+
+function belongsToCountry(originCountries: string[], countryCode: string, allowHollywood: boolean) {
   if (!originCountries.includes(countryCode)) {
     return false;
   }
 
   const isHollywoodCoproduction = countryCode !== HOLLYWOOD && originCountries.includes(HOLLYWOOD);
-  return !isHollywoodCoproduction;
+  return allowHollywood || !isHollywoodCoproduction;
 }
 
 function isAnimation(movie: TmdbMovie) {
   return movie.genre_ids?.includes(ANIMATION_GENRE_ID) ?? false;
 }
 
-async function keepMoviesFromCountry(candidates: TmdbMovie[], countryCode: string) {
+async function keepMoviesFromCountry(candidates: TmdbMovie[], countryCode: string, allowHollywood: boolean) {
   const movies: CountryMovie[] = [];
   const extraAnimations: CountryMovie[] = [];
   let animationCount = 0;
@@ -93,7 +170,7 @@ async function keepMoviesFromCountry(candidates: TmdbMovie[], countryCode: strin
     );
 
     batch.forEach((movie, index) => {
-      if (!belongsToCountry(basics[index].originCountries, countryCode)) {
+      if (!belongsToCountry(basics[index].originCountries, countryCode, allowHollywood)) {
         return;
       }
 

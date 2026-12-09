@@ -15,6 +15,7 @@ export type TmdbMovie = {
   poster_path: string | null;
   backdrop_path: string | null;
   release_date: string;
+  vote_count: number;
 };
 
 type TmdbProvider = {
@@ -71,6 +72,22 @@ export async function discoverMoviesByCountry(countryCode: string, page: number)
     sort_by: "vote_count.desc",
     include_adult: "false",
     page: String(page),
+  });
+
+  return response.results;
+}
+
+export async function findKeywordId(text: string) {
+  const page = await tmdbGet<{ results: { id: number; name: string }[] }>("/search/keyword", { query: text });
+  const exact = page.results.find((keyword) => keyword.name.toLowerCase() === text.toLowerCase());
+  return exact?.id ?? null;
+}
+
+export async function discoverMoviesByKeyword(keywordId: number) {
+  const response = await tmdbGet<TmdbPage>("/discover/movie", {
+    with_keywords: String(keywordId),
+    sort_by: "vote_count.desc",
+    include_adult: "false",
   });
 
   return response.results;
