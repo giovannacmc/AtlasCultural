@@ -10,7 +10,7 @@ const SESSION_DURATION_IN_MS = SESSION_DURATION_IN_DAYS * 24 * 60 * 60 * 1000;
 const cookieOptions: CookieOptions = {
   httpOnly: true,
   secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
+  sameSite: "lax",
   path: "/",
 };
 
