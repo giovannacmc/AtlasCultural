@@ -32,6 +32,29 @@ export function formatShortDate(isoDate: string) {
   return new Date(isoDate).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
 }
 
+const relativeTime = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+
+export function formatTimeAgo(isoDate: string) {
+  const minutes = Math.floor((Date.now() - new Date(isoDate).getTime()) / 60_000);
+
+  if (minutes < 1) {
+    return "agora";
+  }
+
+  if (minutes < 60) {
+    return relativeTime.format(-minutes, "minute");
+  }
+
+  const hours = Math.floor(minutes / 60);
+
+  if (hours < 24) {
+    return relativeTime.format(-hours, "hour");
+  }
+
+  const days = Math.floor(hours / 24);
+  return days < 7 ? relativeTime.format(-days, "day") : formatShortDate(isoDate);
+}
+
 export function calculateAge(birthDate: string | null, today = new Date()) {
   if (!birthDate) {
     return null;
