@@ -1,9 +1,21 @@
-import type { PersonResult } from "./profile";
+import type { Person, PersonResult } from "./profile";
 
-export type Notification = {
+type BaseNotification = {
   id: string;
-  type: "FOLLOW";
   isRead: boolean;
   createdAt: string;
+};
+
+export type FollowNotification = BaseNotification & {
+  type: "FOLLOW";
   actor: PersonResult;
 };
+
+export type LikeNotification = BaseNotification & {
+  type: "REVIEW_LIKE";
+  actor: Person;
+  othersCount: number;
+  review: { title: string; imageUrl: string | null };
+};
+
+export type Notification = FollowNotification | LikeNotification;

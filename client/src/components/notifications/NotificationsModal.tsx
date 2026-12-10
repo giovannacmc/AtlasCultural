@@ -10,6 +10,24 @@ import { AvatarBubble } from "../avatar/AvatarBubble";
 import { Modal } from "../Modal";
 import { InlineFollowButton } from "../profile/InlineFollowButton";
 
+function NotificationText({ notification }: { notification: Notification }) {
+  const username = <strong className="font-semibold">@{notification.actor.username}</strong>;
+
+  if (notification.type === "FOLLOW") {
+    return <>{username} começou a seguir você</>;
+  }
+
+  const { othersCount, review } = notification;
+
+  return (
+    <>
+      {username}
+      {othersCount > 0 && ` e mais ${othersCount} ${othersCount === 1 ? "pessoa" : "pessoas"}`}
+      {othersCount > 0 ? " curtiram" : " curtiu"} sua avaliação de <em>{review.title}</em>
+    </>
+  );
+}
+
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -48,7 +66,9 @@ export function NotificationsModal({ isOpen, onClose }: Props) {
 
   function updateFollowing(actorId: string, isFollowing: boolean) {
     queryClient.setQueryData<Notification[]>(["notifications", userId], (current) =>
-      current?.map((item) => (item.actor.id === actorId ? { ...item, actor: { ...item.actor, isFollowing } } : item)),
+      current?.map((item) =>
+        item.type === "FOLLOW" && item.actor.id === actorId ? { ...item, actor: { ...item.actor, isFollowing } } : item,
+      ),
     );
   }
 
@@ -68,33 +88,46 @@ export function NotificationsModal({ isOpen, onClose }: Props) {
       {!isLoading && !isError && notifications.length === 0 && (
         <div className="flex flex-col items-center rounded-3xl border border-dashed border-white/15 px-6 py-10 text-center">
           <Bell size={30} className="mb-3 text-white/30" />
-          <p className="text-sm text-white/60">Quando alguém seguir você, o aviso aparece aqui.</p>
+          <p className="text-sm text-white/60">Quando alguém seguir você ou curtir uma avaliação sua, o aviso aparece aqui.</p>
         </div>
       )}
 
       <ul className="space-y-1">
-        {notifications.map(({ id, actor, isRead, createdAt }) => (
-          <li key={id} className={`flex items-center gap-3 rounded-2xl p-2.5 ${isRead ? "" : "bg-cyan-300/10"}`}>
+        {notifications.map((notification) => (
+          <li
+            key={notification.id}
+            className={`flex items-center gap-3 rounded-2xl p-2.5 ${notification.isRead ? "" : "bg-cyan-300/10"}`}
+          >
             <button
-              onClick={() => openProfile(actor.username)}
+              onClick={() => openProfile(notification.actor.username)}
               className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
             >
-              <AvatarBubble avatar={actor.avatar} name={actor.name} />
+              <AvatarBubble avatar={notification.actor.avatar} name={notification.actor.name} />
               <span className="min-w-0">
                 <span className="block break-words text-sm">
-                  <strong className="font-semibold">@{actor.username}</strong> começou a seguir você
+                  <NotificationText notification={notification} />
                 </span>
                 <span className="block text-xs text-white/50">
-                  {!isRead && <span className="font-semibold text-cyan-200">Nova · </span>}
-                  {formatTimeAgo(createdAt)}
+                  {!notification.isRead && <span className="font-semibold text-cyan-200">Nova · </span>}
+                  {formatTimeAgo(notification.createdAt)}
                 </span>
               </span>
             </button>
-            <InlineFollowButton
-              person={actor}
-              followLabel="Seguir de volta"
-              onChange={(isFollowing) => updateFollowing(actor.id, isFollowing)}
-            />
+            {notification.type === "FOLLOW" && (
+              <InlineFollowButton
+                person={notification.actor}
+                followLabel="Seguir de volta"
+                onChange={(isFollowing) => updateFollowing(notification.actor.id, isFollowing)}
+              />
+            )}
+            {notification.type === "REVIEW_LIKE" && notification.review.imageUrl && (
+              <img
+                src={notification.review.imageUrl}
+                alt=""
+                loading="lazy"
+                className="h-12 w-10 shrink-0 rounded-md object-cover"
+              />
+            )}
           </li>
         ))}
       </ul>
