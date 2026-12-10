@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { AvatarFigure } from "../avatar/AvatarFigure";
 import { toValidAvatar } from "../avatar/avatarOptions";
+import { NotificationBell } from "../notifications/NotificationBell";
 
 type Props = {
   isHidden: boolean;
   onOpenPassport: () => void;
   onOpenAdmin: () => void;
   onOpenFeed: () => void;
+  onOpenNotifications: () => void;
 };
 
-export function UserMenu({ isHidden, onOpenPassport, onOpenAdmin, onOpenFeed }: Props) {
+export function UserMenu({ isHidden, onOpenPassport, onOpenAdmin, onOpenFeed, onOpenNotifications }: Props) {
   const { user, openAuth, logout, openAvatarEditor } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -51,21 +53,30 @@ export function UserMenu({ isHidden, onOpenPassport, onOpenAdmin, onOpenFeed }: 
       className={`fixed right-4 top-4 z-40 md:right-7 md:top-6 ${isHidden ? "pointer-events-none" : ""}`}
     >
       {user ? (
-        <button
-          onClick={() => setIsOpen((open) => !open)}
-          aria-expanded={isOpen}
-          aria-label="Abrir menu da conta"
-          className="glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-medium transition-colors hover:bg-white/15"
-        >
-          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-cyan-300 to-violet-400 font-display text-sm font-bold text-space-950">
-            {user.avatar ? (
-              <AvatarFigure avatar={toValidAvatar(user.avatar)} size={58} isAnimated={false} className="max-w-none translate-y-2.5" />
-            ) : (
-              user.name.charAt(0).toUpperCase()
-            )}
-          </span>
-          <span className="hidden max-w-32 truncate sm:block">{user.name.split(" ")[0]}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <NotificationBell
+            userId={user.id}
+            onClick={() => {
+              setIsOpen(false);
+              onOpenNotifications();
+            }}
+          />
+          <button
+            onClick={() => setIsOpen((open) => !open)}
+            aria-expanded={isOpen}
+            aria-label="Abrir menu da conta"
+            className="glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-medium transition-colors hover:bg-white/15"
+          >
+            <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-cyan-300 to-violet-400 font-display text-sm font-bold text-space-950">
+              {user.avatar ? (
+                <AvatarFigure avatar={toValidAvatar(user.avatar)} size={58} isAnimated={false} className="max-w-none translate-y-2.5" />
+              ) : (
+                user.name.charAt(0).toUpperCase()
+              )}
+            </span>
+            <span className="hidden max-w-32 truncate sm:block">{user.name.split(" ")[0]}</span>
+          </button>
+        </div>
       ) : (
         <button
           onClick={() => openAuth("login")}
