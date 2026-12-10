@@ -4,6 +4,8 @@ import * as authApi from "../api/auth";
 import type { Avatar } from "../components/avatar/avatarOptions";
 import type { LoginInput, RegisterInput, ResetPasswordInput, User } from "../types/user";
 
+const PUBLIC_QUERIES = ["me", "countries", "movies", "movie", "music", "track"];
+
 export type AuthMode = "login" | "register" | "forgot";
 
 type AuthContextValue = {
@@ -56,8 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   function signOut() {
     queryClient.setQueryData(["me"], null);
     setIsAvatarEditorOpen(false);
-    queryClient.removeQueries({ queryKey: ["discoveries"] });
-    queryClient.removeQueries({ queryKey: ["passport"] });
+    queryClient.removeQueries({ predicate: (query) => !PUBLIC_QUERIES.includes(String(query.queryKey[0])) });
   }
 
   async function login(input: LoginInput) {
